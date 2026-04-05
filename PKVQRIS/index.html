@@ -1,0 +1,3244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EmakQQ — Deposit QRIS Otomatis</title>
+    <!-- ===== SECURITY PROTECTION ===== -->
+    <script>
+    (function() {
+
+        // 1. BLOKIR KLIK KANAN
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // 2. BLOKIR KEYBOARD SHORTCUT BERBAHAYA
+        document.addEventListener('keydown', function(e) {
+            // Blokir F12
+            if (e.key === 'F12') { e.preventDefault(); return false; }
+            // Blokir Ctrl+U (view source)
+            if (e.ctrlKey && e.key.toLowerCase() === 'u') { e.preventDefault(); return false; }
+            // Blokir Ctrl+S (save)
+            if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); return false; }
+            // Blokir Ctrl+Shift+I (devtools)
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'i') { e.preventDefault(); return false; }
+            // Blokir Ctrl+Shift+J (console)
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'j') { e.preventDefault(); return false; }
+            // Blokir Ctrl+Shift+C (inspect element)
+            if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'c') { e.preventDefault(); return false; }
+            // Blokir Ctrl+A (select all)
+            if (e.ctrlKey && e.key.toLowerCase() === 'a') { e.preventDefault(); return false; }
+        });
+
+        // 3. BLOKIR SELECT TEXT
+        document.addEventListener('selectstart', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // 4. BLOKIR DRAG
+        document.addEventListener('dragstart', function(e) {
+            e.preventDefault();
+            return false;
+        });
+
+        // 5. DETECT DEVTOOLS DIBUKA → REDIRECT
+        var devtoolsOpen = false;
+        var threshold = 160;
+        function checkDevTools() {
+            var widthDiff = window.outerWidth - window.innerWidth > threshold;
+            var heightDiff = window.outerHeight - window.innerHeight > threshold;
+            if (widthDiff || heightDiff) {
+                if (!devtoolsOpen) {
+                    devtoolsOpen = true;
+                    document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;background:#000;color:#22c55e;font-family:sans-serif;font-size:24px;text-align:center;flex-direction:column;gap:16px"><div style="font-size:60px">🚫</div><div>Akses Ditolak!</div><div style="font-size:14px;color:#666">Developer Tools terdeteksi.<br>Silakan tutup DevTools untuk melanjutkan.</div></div>';
+                }
+            } else {
+                if (devtoolsOpen) {
+                    devtoolsOpen = false;
+                    location.reload();
+                }
+            }
+        }
+        setInterval(checkDevTools, 1000);
+
+        // 6. ANTI IFRAME EMBEDDING (Clickjacking Protection)
+        if (window.top !== window.self) {
+            window.top.location = window.self.location;
+        }
+
+        // 7. DISABLE PRINT (Ctrl+P)
+        window.addEventListener('beforeprint', function(e) {
+            e.preventDefault();
+            document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100vh;background:#000;color:#22c55e;font-family:sans-serif;font-size:24px;">🚫 Print tidak diizinkan!</div>';
+        });
+
+        // 8. CSS DISABLE SELECT & DRAG
+        var style = document.createElement('style');
+        style.innerHTML = [
+            '* { -webkit-user-select: none !important; -moz-user-select: none !important; -ms-user-select: none !important; user-select: none !important; }',
+            '* { -webkit-user-drag: none !important; }',
+            'img { pointer-events: none !important; }'
+        ].join('');
+        document.head.appendChild(style);
+
+    })();
+    </script>
+    <!-- ===== END SECURITY ===== -->
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <!-- LiveChat Enterprise Widget -->
+    <script>
+        window.__lc = window.__lc || {};
+        window.__lc.license = 8917819;
+        window.__lc.chat_between_groups = false;
+        window.__lc.params = [];
+        ;(function(n,t,c){function i(n){return e._h?e._h.apply(null,n):e._q.push(n)}var e={_q:[],_h:null,_v:"2.0",on:function(){i(["on",c.call(arguments)])},once:function(){i(["once",c.call(arguments)])},off:function(){i(["off",c.call(arguments)])},get:function(){if(!e._h)throw new Error("[LiveChatWidget] You can't use getters before load.");return i(["get",c.call(arguments)])},call:function(){i(["call",c.call(arguments)])},init:function(){var n=t.createElement("script");n.async=!0,n.type="text/javascript",n.src="https://cdn.livechatinc.com/tracking.js",t.head.appendChild(n)}};!n.__lc.asyncInit&&e.init(),n.LiveChatWidget=n.LiveChatWidget||e}(window,document,[].slice))
+
+        // Matiin SEMUA UI bawaan LiveChat supaya tidak nabrak popup custom EmakQQ
+        document.addEventListener('DOMContentLoaded', function() {
+            var style = document.createElement('style');
+            style.innerHTML = '#chat-widget-container{display:none!important;visibility:hidden!important;pointer-events:none!important} #chat-widget-minimized{display:none!important} #livechat-compact-container{display:none!important} iframe[src*="livechatinc"]:not(#livechatIframe){display:none!important} iframe[src*="livechatenterprise"]:not(#livechatIframe){display:none!important}';
+            document.head.appendChild(style);
+            // MutationObserver: sembunyiin elemen LiveChat yang di-inject dinamis
+            var obs = new MutationObserver(function(mutations) {
+                mutations.forEach(function(m) {
+                    m.addedNodes.forEach(function(node) {
+                        if (node.nodeType !== 1) return;
+                        var id = node.id || '';
+                        var src = (node.src || node.getAttribute && node.getAttribute('src') || '');
+                        if ((id.indexOf('chat-widget') !== -1 || id.indexOf('livechat') !== -1 ||
+                             src.indexOf('livechatinc') !== -1 || src.indexOf('livechatenterprise') !== -1) &&
+                             node.id !== 'livechatIframe') {
+                            node.style.setProperty('display', 'none', 'important');
+                        }
+                    });
+                });
+            });
+            obs.observe(document.body, { childList: true, subtree: true });
+        });
+    </script>
+    <noscript><a href="https://www.livechat.com/chat-with/8917819/" rel="nofollow">Chat with us</a>, powered by <a href="https://www.livechat.com/?welcome" rel="noopener nofollow" target="_blank">LiveChat</a></noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --black:      #000000;
+            --dark:       #0a0a0a;
+            --card:       #111111;
+            --card2:      #181818;
+            --border:     #222222;
+            --border2:    #2a2a2a;
+            --green:      #22c55e;
+            --green2:     #16a34a;
+            --green-glow: rgba(34,197,94,0.20);
+            --green-dim:  rgba(34,197,94,0.08);
+            --text:       #f0f0f0;
+            --muted:      #666666;
+            --muted2:     #888888;
+            --yellow:     #facc15;
+            --red:        #ef4444;
+            --accent:     #4ade80;
+        }
+
+        html, body {
+            height: 100%;
+            background: var(--black);
+            color: var(--text);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+        }
+        /* POKER TABLE BACKGROUND */
+        body {
+            background-image: url('data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAC3ARMDASIAAhEBAxEB/8QAHAAAAgMBAQEBAAAAAAAAAAAAAAQCAwUGBwEI/8QAVhAAAQIDAwMKEAoGCwEBAAAAAAIDAQQFBhITESMzBxQhJDFDUmJykSIyNEFRU2Fjc4GCkqGxwdEVJUJEVHGTorLwFhc1ZKPhJjZFVXSDlLPC0vLDxP/EABkBAQEBAQEBAAAAAAAAAAAAAAACAwEEBf/EACwRAQEAAgADBgYCAwEAAAAAAAACAxIBBBMFFSIyQlERFCMxQWFDUiEzNMH/2gAMAwEAAhEDEQA/APxkAAAEkwIlzEMsQKoE24ZzIDiS+QbvvIgcTVeFQuGSIQRlHKk1huI+olKsHNk7+EhdLG0DcGM1Mcn2wBlsGyTLQ020DLY+y0ZlZFDbQy3LDTLBpSsmZ1TPqMpuRL0086JmnmszSPw3rpnWRnWZxiaeS+DTrU0z/wBcEbTSu2E9Rn1nDfBhFyRO0mKfnSmYpvex1FdZxD0qLOSx1M1JmbNSxpNNJyOdcaFnGzXmGhNxs9EttmWpBS40aeF+IpU0UbMtxBFSR2Yb0fjKnkbDfjOq2LXSIypvO83pKLp1SIAAAAAAAAAAEiMAJFstulai6XJTXlEwkbo6c82LvJG6KnPNk+ljVfTWV9nDwy2noLbUIzbZKjt5on0stvpviWuqPAL9Gz7BBlJsXOqPAOfgiZbJUuTXhOS6R+XSJS5oS5NJqj8qk3aaht0xZfDN2mnnpnVNuTlW3PLNaXabwnOGhPTcKHYMSVdcOgped6o6D5V67k7J56Y0EyuLnG+k/O7AuU03pOn+SlPt/PdJpal+2cr0l7iG9abX6NfpUZuM1yRb0nT4gtMMN4XHb+VwhnHc45LDxWs53VXtw6OWnmDCnkHU1JMuc7UEnpxtcdMGabM15JqzRnuJzp6peqaJKT+KJBtGdLVaLygkUbbLTVEZ5Gw35fsKphGxL8lSh2opzkv5XrK309HJo/dlK/EFzRZLe2m497bV6YCSkZpz89c3ZVjEmm2+8Q9f8jKfTm5jle060m/iSRDLEiXtpKkwKbfFFJEmk+KDqIAAE0nwlvoOaUD4ould0rLpPdJZ15Vr6c0N0TTNlDyc0X0TTNk+l57/ANbUtYnazXjKbP6LyTTtu023IS2TuiNlU4jcYcUz9LzTX0TqmuqPAO/7cTn2TsW2tqTDnAlnfRCJxyN0rGY68JxlQ+yoz2VDTai3aprS7ht09eHxzmWVGtIuf+fzuGFSxdJLqzv4eMdIl3amkuLb6Zzhdw46VmfbzGtLr/D9a1ePrQPPUuN2Xfbaw8Rq+v5Sk+qPqHJF3CazjuNxU5Oh7pyiX9I5rm5xet4zQS7mm3MVHW6FXsj1omdSg7MdVuN/LvdDxu6MzzreFhtuoRwlXemMdU5hYfy8PKm91/rgUTDvfUe1XugNQpUHW/L2ei9Rgzyi+cd758oy5pw9UyqSkwoRVpW+VAvmFil7O+UeiXqmlEOpPz3RijozrnjK2+pHPF64jNnd8JpNM+rwyVBtvgN+s+zSfjSDfAkvXCMfafajnK3h/Uk+zP7en+IxBPNBMAuf/F0u5raabc/dIenKYz8NqzHhIGpM6VvwKfUZsx1A54SBUqw/cmynR8oqZhnRllOj5UClqGwsp6tlTZFW6WN6Yg7unWnBWAAddTUTf0sT4ok8SlEvkxYYkt0JyeU5MaIlRtM3yiM1ogpml8o48/8AG663KfiWSMexStuNtm1bVPxBLHOWUVttvlGXDyvJj/5+LuXJbC+EW+9O80W4x9eU86bPVm2MWbb7+1d9EfeeTtboxJ5Xy8TjahltQk2oYbUataPNuGhKuGU24NS7hFMW7L+E0hpNv4W2OAnovec2zN53/iaTLuJxDGpcamuW84238vpucZ1zvjmhY+9H8+syG3++dByi9teHvl9HTewnUPKxHcTEd6NZRMPuaTzk+Ldh6DP+EHMXicEjNP4rWb4MfQVq5qomnzPmHScwvviDPeWbTLqLzhQ2rOkXHCrE/DH1RLayZk/2U5yYDNmlbVcFJFXxfMeA9xdQFbQc5USKXx/KqVTiV7yxWWexZqpv8PKrnXAsl3M1OzHFinn2BOl7ErMOclPp/kU04cPDxaM1pP8AKb/CZEyrarnKgbM9pXPzuQMKZVm3PEJdwLJVPsKJffB6mpE5TfOUU0n8qm9MVzGlLm9KLv6SJ1tPmVgAHWi5ZNeiILJ70ShSMSO6LF8nunXcnlPTWiIU+O2vKJzGiKJVWdIeWfK7a1qv6Py/iOUs85hzflHU2m/q1L+I42krw5vyiZ8rDBP0qeqS851O5xvcea1JOFVpxvgPLTzKidfKzOabziDlbRft+c7rl7nhl9pONny868aLtqL0qFEqLkqNmtSbS4NS6zNSoYZWcZ6nrxqJdzOb6cx23N8wjobP074WqslT23bi5tqLl5Xyc4pP/EgnHVFkqb8vlDkm72w9ws3qC09yUbcqFbXyW0wgb7moNY/C/a1Qv8K9AatvlqfmJ5Wdc5XSl847msP7vcO41UrASdjqrTm26kuaRNzKGeiTDKmCowhl9J5k9OZrwiRqxrDUovOZ0UcUCk+eUKcLTqFKKF6NzwcfUScUVwjmpjwfrjCHtOtsc+I7K/sqcc4sE88f5EaW7hyDnJinnIt7FAmOO/BPMLSitq4fDUZr18PE1N7WoHHfdveIWpqckhy30ejKW2mchlal0bjaStnN0+X5UVFK/jPVBWaccMGaNepKzXkmNMCXcMtCl7gnJbrg9SdEZ8luuFLn1PkvpRd7SDErpfJFVhtP3RAldApa14k3onCDp9ZJZ+lVHdLpaOSJTHdJN7pSuP2aLytqC8qrOlrmhFpdWdJYzPhdtW/6tNcmBxsorbR1dUc/o+3yYHIMq20RLHBPh4upl3805yYq9BmWkV8cuOcNKFfcgRZf0nfOhKq8rbMuvhyzZ2Xcc+IulRYlQslRalRS6k22omlQslRc2o4x1ONvnT2PmtbWkosx2uU//Q8cYlRv09/Dnqc5+6f/AHeDbHL9GN26mGmsNtwtl7cTHbTxFysd9GJWtd9Dd0GrJWvhKrUL/HNfjSeQNuZpvkwOttNPa5qtKb/e2vxwOMYXtVvkwDDMvccKFKJKWVKUHn1VuKKluZGnPF64R9gOKK1qzXlQ9UTrbHLRmVYdnG4cN2KimjJzzZ9q6viuTb+tRZR81iOcU4cfITrbuJUXC95Wal0cUz3FYk15Q3MKzrfJgF1P2X1ReyZbw7UF50QcOu45akj1KZ8ro3BxlW1GxBjRuB2fytl985InHdGEaJwX653g1lO6BKAHPi58XxRKX0xBe6fWUh30oq3QTul6WYuOZG761cFOzE6azcnIU51xy0FOk3E3egRMTcW4pj2bqIRVH0HXXOqVmihrSnS63s+49iIbqc5wUyrcGEec5f8AUPS6ZZrqOydPRxp+bcfjzJimHoOMtpnzcUqVT6haCQ+DqPLrmZlDd5TaVQRdhDZjsqjCG5lOSmpOYlpvDcuIXyoRO4b+Ft7hRpP/AA9JZj6VQyjKY1xzSWiqSP8ADuwah9yBO0ywnmMOP8uMYpVQd0cs8vktKj6oDs7QqxMa3+LZpFxqCVXmFw5tg6v4LxeqKtWXuVNqiSTZimOdUNTK+U8qPtJ6ksa57DLj0WSrf0R77NXuOlp+pfU5mla8hVpJC/o2tn8X/byek1WbEWdc3JaEOU8v3jSbAWc+jN/bOe8nqynvLD+3Jy+p9aRz+zZpHKYjAdb1MLUOfMXvNOjRYCzMd2S/jL95enU+sp9BX9sv3jrSnvHl/wBufZ1JLYO/MX/somkzqSWwd1ttF5GAxFvQKjezilZfveg25fU3sa58yX/qV+8a/VbZFzRyX8Zz/sPmJT3ng/ZOm6ilqJnE1xMvStzhSLsb3NAo/U/bDFcbbaeuNqu3nJRaL3dhlNJGpdZHfKa95Mwv3grUwsj/AHSv/Uue8fMSrvPB+2Q9qSWw13LzGFfwH0OXdiF7JGEevHuGQ1qNWwbaw9bI+1R/3Op/VtYyHT01XkzDvvIw1MbKOaKSX5Ty/eOtKa7U5f8AblHNSK2H0bzVJj7Syl6kNpJ2oa3nIPU9n6S4xFaPRHKdC5qY2Y+jK+0c95UrU2sx9BV9s57x1pOHaXL/ALcxaLUprlNm9by8yioI7Y22pEPvGI7YK0n0FfTXvzznfL1NrOx6SS/jL94u7qdUGG5Jfxl+8dWVd6cv+3CVeylfzeWmzVxCYJ6FhcfVAkzZq0bUhl/R+rYa03kuJkXbiodmEbmSMDrVWGpDbubllI4yXl+8uVQ3Wsut6lVWbnS4c+50PpK6kneGGvD/AJebyFn6tM1lqnwlYtzT67qW3Y4cVR8Y1aqzVcs/UNb1imrk3lpgpKVOoXHJ2ehjE7pxVpJaGSXthaVHFVUFqRzREpmo2njDCmKrJT6e1z9JYd9MUKiVtL0TzeGvy84nNKKKPQpl1LvVlkqA9xpJx6VXzQXc+6ZqmrPYuI/SqzJo4KnUTbfPCCIw9JT0Y8mP08XOQVtVvkicNEd5aV+gVaTbl7P0ikyq0fKTMLbeV3IpXkhHnicZNyjsvG4624yvgrTkC5URjllfKKYbpc7DNwK2dLApUrLwEABq1FU6oSU1nJJ5DzaulUnLswjuRga81aioVKQ1lNtSSUNq0jctDE3dhMMu52Nw16rQrYQs+3ripTj1KQqN1S1LTLX45YKyK3I9c4+nqbbm8Ny5cvdN1svZI8xXhk7KtPuaPabPBb6dX1xHZWnMN72i/wAJWzEvbL0qIqnzMmaqSZaHGWnBZt0ZbdIeSjbLDg2lgWbdGW3CXnpazLd8NFmW7YIJdb7aWtutub6QxpsS7/I80HH+QKJdbBtTZLGpa8qpx3SXED7LTnbEGTKuj+ue+Es2k2nvqPNHGXzBTPH1M8Tql1GP337os4+23vvknOzFRc3sU15y0DVx2N5t3OfhF1Yf/rKc2zVZiW5AyzWpdzSdAv0DUbGIVYvIM5VSl+2+4g5UG+QvhFaumXluNb35os8+4RVOYu+CTzoBMPuGe864XuPijzpTSSrzrgg8PzDghMP96NXokjMNCDyh2YdEnHDsvTJKZl2JjTtoXxuvziT0u+2zhocxme0vbPNHrGk4U3jTZ7MeapZdNmm6bNNzmsZaaQhXRMzN7oY/WmMIllfqzlcjCDdIkmbn0dno8ndjDZiV1ZTeL8i/duqNWg1mt0mUccl6GxM9FeTMqbcvsRyZNiLS4Q8+ETR9XHW07OPuAbczairLfWt1TSlxj0UbsfeB1oXo8lLztQal5iZRKoXvly97Yes62qWH1k1MONTLGtmNJMPTzCNnYywQ3FcFxyZewefQUvrE0Otw3s5U0NZM25LO4bbmuWUdKq7GA9L1CXc0l9HpMJt1svSNWOTDNOjZdbc0cyhflDSdw5hto7ixNAoc9m5iZnXpm7FzW8sq5BKIbsYxyRjHYyxyQh1t1JnUvLXJ/wBeJZt0vS7300q7Y6sSzTcwxLa2ZcY1wlSn2l3UbEOj2wq7HZhu3evsbETh25yoYzjeIhfRRTeSmGRXdJ12Y1yNe7qUujDbpzbb847vn3TsLL2e+EpTXE5VkSqL0EpbS1fccjHrQhlhDxxjCEN1UR02Ndn5CmuS6XmXBypWfw5Rycp+2WUb4pzJDcy5Y3URhCHdynOMzkx8Iazclri7t5KkqguCoZYwywjDuwjzE6s67PyunbnAVUBJuTcd337owmkTH0lHm/zHTY12fm9luvnC1MyfG6LMfSUeaXs2cnHPnKPNiT02fd+b2V6776CZnOjqbI1Bz58z5o2zYeoOf2kyj/Kj7x0zu/N7MtyZ7WUa772PPUeltTbkn+ki5qZbTedblKbFcG4cZS3EIhzlj1mpeWa1xOVKoSTPynHKRiIT3YxZdcyQ7sR0zu3P7M7HbPmP+dg3P0HmHZRuYk7QSU7LOJvJcZTGMFQ5xZVjJz+8kfYfzHTO783sxNc9rcBU23vjoxXqM3RJTXk5PLWhHa2Nn1kqFRG6tFvEbnGVrTiXbyIuQRwoohlyQ8Y1aT2bl9mW5N4WjK3KliaQ6h6xdPc6ntJce2brM2xBGJk6yVIWtEY9zLCOwcvOUxyWdw8T7pUy07vzexRycFnptsseleWKOS3LK6baez8ihxZUom8xyxJUttttyYxls/KbS7hxV48kfUVq9U8j/bismHMPSNL83IZsxNOb30B6LZ+vWPpFEc2zXGaleWpLSpZuMsuGzcTeg/CO5khGMUZOKchay0NLqTuI3IyzK+E20lEVdnLBGx+fGJezHyuOXPMuuSzuJLuXF8mETqapqh1uelm5duRpMlBCbu1GFNwVDZ2IpvxR1+x1oHHPTje9tijjq3N001bL5h9x55brr95ao5Yx7ICgFC/DKlBePt4OoEiIBxclxztiy3XUxo8W+jgqyR9YoSSA23NuN6Ntn7KA03XJhv5sz5pl3j5eA3m7SuN/MmPSPM2xcbzblOb8l1SfUcpeJJUcHpEnqvWilpR2TbnahrZ65isqnIrQ5c6XLBcI7mRN3sZBeXt7SMZcxMUN9bzirzjmPeUqP1xODTiEvM54+84ay9Ll9Uaze+UmoI5LiTTldUmxe+SVWR40xPI/M9J8+x846avcZfVMsBvjVWR9TcDQZ1UdTdv+8/sD8+3fA+cF3wJzU1foxOq1qb9sq3+mgfFasOpx9GrK/wDLTA/Ol1viecFzkecc14Gr32Q1VdTCRqDk5L0SrLW5lxG3mGHmnMuTLlSqHchzGtaPV5sPW4bYptQZXdu3pOQl5deTJkyZYZT83YXI84+Yfe2fOOayPeJLVh1PKZKty9Ps3XLiOE+iBF3Vyspvdlqn5Uyj3HhCkeB84jd8D5xWpq9rndWmzcw3hfofMrRwXJyHuIUrV8maGzgWfptQpjHS4bdTVdTDsQhk2IHit3kecSznEGpq9HndVRuae1xM2c1zMXUpS7M1J1yOSG5u/VAz3tUfE3aBK/brOEURUNR2T1vX3NHSZNHlKiIvWyn3OklpNvyIxOYJFajYdtJVHd9QjktwEXahPudPMOc+QVACSlLj06yJEAPsS1Lccl/rEWlXIjCnSaVPB9yw/KQKcUCdWmygAA0YgAAAAAAAAAAAAAAAAleC8RACV4LxEAJXgvEQAniL7YrnC+vskAAleC8RACV4iAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAf/9k=') !important;
+            background-size: cover !important;
+            background-position: center top !important;
+            background-attachment: fixed !important;
+            background-repeat: no-repeat !important;
+        }
+        body::after {
+            content: '';
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.73);
+            z-index: 0; pointer-events: none;
+        }
+
+        /* ── NOISE TEXTURE ── */
+        body::before {
+            content: '';
+            position: fixed; inset: 0; z-index: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+            pointer-events: none;
+        }
+
+        /* ── TOP NAVBAR ── */
+        .navbar {
+            position: fixed; top: 0; left: 0; right: 0;
+            height: 50px;
+            background: #000;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding: 0 16px;
+            z-index: 100;
+        }
+        .navbar-logo-img {
+            height: 34px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        /* ── HAMBURGER 3 GARIS HIJAU ── */
+        .navbar-menu-btn {
+            width: 40px; height: 40px;
+            display: flex;
+            align-items: center; justify-content: center;
+            cursor: pointer; background: none; border: none;
+            position: relative;
+            margin-left: auto;
+        }
+        .hamburger-icon {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            align-items: center;
+            justify-content: center;
+        }
+        .hamburger-icon span {
+            display: block;
+            width: 22px;
+            height: 2.5px;
+            background: var(--green);
+            border-radius: 3px;
+            transition: all .3s ease;
+            box-shadow: 0 0 5px rgba(34,197,94,.6);
+        }
+        .navbar-menu-btn.active .hamburger-icon span:nth-child(1) {
+            transform: translateY(7.5px) rotate(45deg);
+        }
+        .navbar-menu-btn.active .hamburger-icon span:nth-child(2) {
+            opacity: 0; transform: scaleX(0);
+        }
+        .navbar-menu-btn.active .hamburger-icon span:nth-child(3) {
+            transform: translateY(-7.5px) rotate(-45deg);
+        }
+
+        /* ── DROPDOWN MENU — HORIZONTAL ── */
+        .dropdown-menu {
+            position: fixed;
+            top: 50px;
+            left: 0;
+            right: 0;
+            width: 100%;
+            background: #0d0d0d;
+            border-bottom: 2px solid var(--green);
+            border-top: none;
+            z-index: 200;
+            overflow: hidden;
+            max-height: 0;
+            opacity: 0;
+            pointer-events: none;
+            transition: max-height .35s cubic-bezier(.22,1,.36,1), opacity .25s ease;
+            box-shadow: 0 8px 30px rgba(0,0,0,.7);
+        }
+        .dropdown-menu.open {
+            max-height: 80px;
+            opacity: 1;
+            pointer-events: all;
+        }
+        .dropdown-inner {
+            display: flex;
+            flex-direction: row;
+            align-items: stretch;
+            justify-content: space-around;
+            padding: 0;
+            height: 70px;
+        }
+        .dropdown-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            flex: 1;
+            padding: 10px 8px;
+            color: var(--muted2);
+            font-weight: 600;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all .18s;
+            border-right: 1px solid var(--border);
+            text-decoration: none;
+            letter-spacing: .3px;
+        }
+        .dropdown-item:last-child { border-right: none; }
+        .dropdown-item:hover {
+            background: rgba(34,197,94,.08);
+            color: var(--green);
+        }
+        .dropdown-item svg {
+            width: 20px; height: 20px;
+            color: var(--green);
+            opacity: .7;
+            flex-shrink: 0;
+        }
+        .dropdown-item:hover svg { opacity: 1; }
+
+        /* ── TICKER — fixed di bawah navbar, terdorong saat dropdown buka ── */
+        .ticker {
+            position: fixed;
+            top: 50px;
+            left: 0; right: 0;
+            height: 36px;
+            background: linear-gradient(90deg, #061209, #0a1f0e, #061209);
+            border-top: 1px solid rgba(34,197,94,0.25);
+            border-bottom: 1px solid rgba(34,197,94,0.25);
+            overflow: hidden;
+            display: flex; align-items: center;
+            z-index: 99;
+            box-shadow: 0 2px 20px rgba(34,197,94,0.08);
+            transition: top .35s cubic-bezier(.22,1,.36,1);
+        }
+        .ticker.pushed {
+            top: 120px; /* 50px navbar + 70px dropdown */
+        }
+
+
+        /* Fade overlay kiri kanan */
+        .ticker::after {
+            content: '';
+            position: absolute; inset: 0;
+            background:
+                linear-gradient(90deg, #061209 0%, transparent 20px),
+                linear-gradient(270deg, #061209 0%, transparent 20px);
+            pointer-events: none; z-index: 1;
+        }
+        .ticker-track {
+            width: 100%;
+            height: 36px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .ticker-inner {
+            display: inline-block;
+            white-space: nowrap;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--green);
+            letter-spacing: .6px;
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            left: 100%; /* mulai dari kanan */
+        }
+
+        .ticker-dot {
+            display: inline-block;
+            color: var(--yellow);
+            margin: 0 14px;
+            font-size: 10px;
+            opacity: 0.8;
+        }
+
+        /* Highlight khusus beberapa item */
+        .ticker-hl {
+            color: var(--yellow);
+            font-weight: 800;
+        }
+        .ticker-hl-red {
+            color: #ff6b6b;
+            font-weight: 800;
+        }
+
+        /* ── MAIN CONTENT ── */
+        .page {
+            position: relative; z-index: 1;
+            min-height: 100vh;
+            padding: 90px 16px 30px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            transition: padding-top .35s cubic-bezier(.22,1,.36,1);
+        }
+        .page.pushed {
+            padding-top: 162px; /* 90px normal + 72px dropdown */
+        }
+
+        .wrap {
+            width: 100%;
+            max-width: 420px;
+        }
+
+        /* ── LOGO BRAND CENTER ── */
+        .brand-area {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .brand-area {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .brand-logo {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 38px;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--green);
+            text-shadow: 0 0 40px var(--green-glow), 0 0 80px rgba(34,197,94,0.1);
+            letter-spacing: 2px;
+        }
+        .brand-logo em {
+            color: #fff; font-style: normal;
+        }
+        .brand-sub {
+            font-size: 10px;
+            color: var(--muted);
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+        .brand-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--green-dim);
+            border: 1px solid rgba(34,197,94,0.2);
+            border-radius: 20px;
+            padding: 3px 12px;
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--green);
+            letter-spacing: 1px;
+            margin-top: 8px;
+            text-transform: uppercase;
+        }
+        .brand-badge::before {
+            content: '';
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 6px var(--green);
+            animation: blink 1.5s infinite;
+        }
+
+        /* ── CARD ── */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,0.03);
+            animation: slideUp .4s cubic-bezier(.22,1,.36,1);
+        }
+        @keyframes slideUp {
+            from { opacity:0; transform:translateY(20px); }
+            to   { opacity:1; transform:translateY(0); }
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, #0d1a0d, #111a11);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card-header-icon {
+            width: 34px; height: 34px;
+            border-radius: 10px;
+            background: var(--green-dim);
+            border: 1px solid rgba(34,197,94,0.2);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--green);
+        }
+        .card-header-text .title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: .3px;
+        }
+        .card-header-text .sub {
+            font-size: 10px;
+            color: #999;
+            margin-top: 2px;
+            font-weight: 500;
+        }
+
+        .card-body { padding: 20px; }
+
+        /* ── STEP DOTS ── */
+        .steps {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 20px;
+        }
+        .step-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: var(--border2);
+            transition: all .3s;
+        }
+        .step-dot.active {
+            background: var(--green);
+            box-shadow: 0 0 8px var(--green);
+            width: 18px; border-radius: 3px;
+        }
+        .step-line { width: 20px; height: 1px; background: var(--border); }
+
+        /* ── INPUTS ── */
+        .input-group { margin-bottom: 14px; }
+        .input-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #c8c8c8;
+            margin-bottom: 7px;
+            display: block;
+        }
+        .input-wrap { position: relative; }
+        .input-icon {
+            position: absolute; left: 14px; top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+            pointer-events: none;
+        }
+        input {
+            width: 100%;
+            background: #0f0f0f;
+            border: 1px solid #2e2e2e;
+            border-radius: 12px;
+            color: #f5f5f5;
+            font-size: 15px;
+            font-family: inherit;
+            font-weight: 600;
+            outline: none;
+            padding: 13px 16px 13px 42px;
+            transition: border-color .25s, box-shadow .25s, background .25s;
+            -webkit-appearance: none;
+        }
+        input::placeholder { color: #555; font-weight: 400; }
+        input:hover:not(:focus) { border-color: #3a3a3a; background: #111; }
+        /* ── INPUT NOMINAL INTERACTIVE ── */
+        .input-label {
+            display: flex; align-items: center; gap: 5px;
+        }
+        .input-label-badge {
+            font-size: 8px; background: var(--green-dim);
+            border: 1px solid rgba(34,197,94,.2);
+            color: var(--green); border-radius: 20px;
+            padding: 1px 7px; font-weight: 700; letter-spacing: .5px;
+            text-transform: uppercase; margin-left: auto;
+        }
+        #nominal:focus { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-glow); }
+        .nom-hint {
+            font-size: 10px; color: var(--muted2); margin-top: 4px;
+            display: flex; align-items: center; gap: 4px;
+            transition: all .2s;
+        }
+        .nom-hint.valid { color: var(--green); }
+        .nom-hint.invalid { color: var(--red); }
+
+        input:focus {
+            border-color: var(--green);
+            box-shadow: 0 0 0 3px var(--green-glow);
+        }
+        input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+        .error-msg {
+            color: var(--red);
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 6px;
+            min-height: 14px;
+        }
+        .preview-nominal {
+            font-size: 12px;
+            color: #4ade80;
+            font-weight: 700;
+            margin-top: 5px;
+            min-height: 16px;
+            letter-spacing: .3px;
+        }
+
+        /* ── QUICK AMOUNTS ── */
+        .quick-title {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #c8c8c8;
+            margin-bottom: 8px;
+        }
+        .quick-amounts {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 7px;
+            margin-bottom: 16px;
+        }
+        .qa-btn {
+            background: #111;
+            border: 1px solid #2e2e2e;
+            border-radius: 10px;
+            padding: 9px 6px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            color: #aaa;
+            cursor: pointer;
+            text-align: center;
+            transition: all .2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .qa-btn::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(34,197,94,.15), transparent);
+            opacity: 0; transition: opacity .2s;
+        }
+        .qa-btn:hover::before, .qa-btn.active::before { opacity: 1; }
+        .qa-btn:hover, .qa-btn.active {
+            border-color: var(--green);
+            color: #fff;
+            background: rgba(34,197,94,.08);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(34,197,94,.2);
+        }
+        .qa-btn:active { transform: translateY(0); }
+
+        /* ── INFO BLOCK ── */
+        .info-block {
+            background: rgba(250,204,21,.04);
+            border: 1px solid rgba(250,204,21,.12);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 11px;
+            color: var(--muted2);
+            line-height: 1.6;
+            margin-bottom: 16px;
+            display: flex; gap: 8px;
+        }
+
+        /* ── BUTTONS ── */
+        .btn {
+            width: 100%; padding: 14px;
+            border: none; border-radius: 12px;
+            font-family: inherit; font-size: 15px;
+            font-weight: 700; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            transition: all .2s;
+            letter-spacing: .3px;
+        }
+        .btn-green {
+            background: linear-gradient(135deg, var(--green), var(--green2));
+            color: #000;
+            box-shadow: 0 4px 20px var(--green-glow);
+        }
+        .btn-green:hover { transform: translateY(-1px); box-shadow: 0 8px 30px rgba(34,197,94,.35); }
+        .btn-green:active { transform: translateY(0); }
+
+        .btn-green-outline {
+            background: var(--green-dim);
+            border: 1px solid rgba(34,197,94,.3);
+            color: var(--green);
+            font-size: 14px; padding: 12px;
+            animation: glow-pulse 2s infinite;
+        }
+        @keyframes glow-pulse {
+            0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,.4); }
+            50%      { box-shadow: 0 0 0 12px rgba(34,197,94,0); }
+        }
+
+        .btn-ghost {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12px; padding: 8px;
+            margin-top: 6px;
+        }
+        .btn-ghost:hover { border-color: var(--green); color: var(--green); }
+
+        /* ── QRIS SECTION ── */
+        .qris-section { text-align: center; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+        /* ── MERCHANT TAG ── */
+        .merchant-tag {
+            display: inline-flex; align-items: center; gap: 5px;
+            background: var(--green-dim);
+            border: 1px solid rgba(34,197,94,.2);
+            border-radius: 20px;
+            padding: 3px 11px;
+            font-size: 10px; font-weight: 700;
+            color: var(--green);
+            margin-bottom: 10px;
+            letter-spacing: .4px;
+        }
+
+        /* ── QR FRAME — lebih compact ── */
+        .qr-frame {
+            display: inline-block;
+            position: relative;
+            padding: 10px;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 0 30px var(--green-glow), 0 8px 30px rgba(0,0,0,.5);
+            margin-bottom: 4px;
+        }
+        .qr-frame canvas, .qr-frame img { display: block; border-radius: 6px; }
+        .qr-corner {
+            position: absolute;
+            width: 14px; height: 14px;
+            border-color: var(--green);
+            border-style: solid;
+        }
+        .qr-corner.tl { top:-2px; left:-2px; border-width:2px 0 0 2px; border-radius:4px 0 0 0; }
+        .qr-corner.tr { top:-2px; right:-2px; border-width:2px 2px 0 0; border-radius:0 4px 0 0; }
+        .qr-corner.bl { bottom:-2px; left:-2px; border-width:0 0 2px 2px; border-radius:0 0 0 4px; }
+        .qr-corner.br { bottom:-2px; right:-2px; border-width:0 2px 2px 0; border-radius:0 0 4px 0; }
+
+        .qris-label-tag {
+            font-size: 9px; font-weight: 700;
+            letter-spacing: 2.5px;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        /* ── NOM CARD — interactive redesign ── */
+        .nom-card {
+            background: linear-gradient(135deg, #0c1f10, #0f1a0d);
+            border: 1px solid rgba(34,197,94,.3);
+            border-radius: 14px;
+            padding: 0;
+            margin-bottom: 8px;
+            text-align: left;
+            overflow: hidden;
+            position: relative;
+        }
+        .nom-card::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, #22c55e, #facc15, #22c55e, transparent);
+            background-size: 200% 100%;
+            animation: shimmerBar 2.5s linear infinite;
+        }
+        @keyframes shimmerBar { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+        .nom-card-inner { padding: 10px 12px 0; }
+        .nom-card-top {
+            display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+            margin-bottom: 4px;
+        }
+        .nom-label {
+            font-size: 8px; color: var(--green); letter-spacing: 1.5px;
+            text-transform: uppercase; font-weight: 700; margin-bottom: 3px; opacity: .85;
+        }
+        .nom-value {
+            font-size: 20px; font-weight: 900; color: #fff;
+            letter-spacing: -.5px; line-height: 1;
+            text-shadow: 0 0 18px rgba(34,197,94,.25);
+        }
+        .nom-value span.rp { font-size: 13px; color: var(--green); margin-right: 2px; font-weight: 700; }
+        .nom-user {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 10px; color: #d0d0d0; margin-top: 4px;
+            font-weight: 600;
+            background: rgba(255,255,255,.06); border-radius: 20px; padding: 2px 8px;
+        }
+        .nom-secure {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.2);
+            border-radius: 10px; padding: 6px 8px; min-width: 50px; text-align: center;
+            flex-shrink: 0;
+        }
+        .nom-secure-icon { font-size: 14px; }
+        .nom-secure-text { font-size: 7px; color: var(--green); font-weight: 700; letter-spacing: .5px; margin-top: 1px; text-transform: uppercase; }
+        .nom-divider { height: 1px; background: rgba(255,255,255,.06); margin: 8px 0 0; }
+        .nom-btn-row { display: flex; gap: 0; }
+
+        .copy-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            background: rgba(250,204,21,.08);
+            border: none; border-top: 1px solid rgba(250,204,21,.15);
+            border-right: 1px solid rgba(255,255,255,.05);
+            border-radius: 0 0 0 14px;
+            padding: 9px 10px;
+            font-size: 11px; font-weight: 700; color: var(--yellow);
+            cursor: pointer; transition: all .18s; font-family: inherit; flex: 1;
+        }
+        .copy-btn:hover { background: rgba(250,204,21,.2); color: #fff; }
+        .copy-btn:active { transform: scale(.97); }
+        .copy-btn.copied { color: var(--green); background: rgba(34,197,94,.1); }
+
+        .save-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+            background: rgba(96,165,250,.08);
+            border: none; border-top: 1px solid rgba(96,165,250,.15);
+            border-radius: 0 0 14px 0;
+            padding: 9px 10px;
+            font-size: 11px; font-weight: 700; color: #60a5fa;
+            cursor: pointer; transition: all .18s; font-family: inherit; flex: 1;
+        }
+        .save-btn:hover { background: rgba(96,165,250,.2); color: #fff; }
+        .save-btn:active { transform: scale(.97); }
+        .save-btn.saving { opacity:.6; pointer-events:none; }
+        .save-btn.saved  { color: var(--green); background: rgba(34,197,94,.1); }
+
+        /* ── TIMER inline di kanan nom-card ── */
+        .timer-row {
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+            background: rgba(250,204,21,.04);
+            border: 1px solid rgba(250,204,21,.1);
+            border-radius: 8px;
+            padding: 5px 10px;
+            margin: 6px 0;
+        }
+        .timer-pulse { width:6px; height:6px; border-radius:50%; background:var(--yellow); animation:blink 1s infinite; flex-shrink:0; }
+        .timer-label { font-size: 10px; color: var(--muted); }
+        .timer-val   { font-size: 12px; font-weight: 800; color: var(--yellow); font-variant-numeric: tabular-nums; margin-left: auto; }
+
+        /* ── STATUS BOX compact ── */
+        .status-box {
+            display: flex; align-items: center; gap: 7px;
+            padding: 6px 10px;
+            background: rgba(34,197,94,.04);
+            border: 1px solid rgba(34,197,94,.12);
+            border-radius: 8px;
+            font-size: 11px; color: var(--muted2);
+            margin: 5px 0;
+            text-align: left;
+        }
+        .spin {
+            width: 13px; height: 13px;
+            border: 2px solid rgba(34,197,94,.2);
+            border-top-color: var(--green);
+            border-radius: 50%;
+            animation: spin .8s linear infinite;
+            flex-shrink: 0;
+        }
+        @keyframes spin { to { transform:rotate(360deg); } }
+
+        .trx-info {
+            font-size: 9px; color: var(--muted);
+            letter-spacing: .4px; margin-bottom: 5px;
+        }
+        .trx-info span { color: var(--green); font-weight: 700; }
+
+        /* ── DIVIDER ── */
+        .divider {
+            display: flex; align-items: center; gap: 10px;
+            margin: 16px 0;
+            color: var(--muted);
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .divider::before, .divider::after {
+            content: ''; flex: 1;
+            height: 1px; background: var(--border);
+        }
+
+        /* ── SOSMED / CS BUTTONS ── */
+        .cs-row {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 8px; margin-top: 14px;
+        }
+        .cs-btn {
+            display: flex; align-items: center; justify-content: center; gap: 7px;
+            padding: 11px 10px;
+            border-radius: 12px;
+            font-size: 12px; font-weight: 700;
+            cursor: pointer; text-decoration: none;
+            transition: all .2s;
+            border: none; font-family: inherit;
+        }
+        .cs-wa {
+            background: rgba(37,211,102,.08);
+            border: 1px solid rgba(37,211,102,.2);
+            color: #25d366;
+        }
+        .cs-wa:hover { background: rgba(37,211,102,.15); }
+        .cs-tg {
+            background: rgba(0,136,204,.08);
+            border: 1px solid rgba(0,136,204,.2);
+            color: #0088cc;
+        }
+        .cs-tg:hover { background: rgba(0,136,204,.15); }
+
+        /* ── SECURITY BADGES ── */
+        .badges {
+            display: flex; justify-content: center; gap: 10px;
+            margin-top: 16px; flex-wrap: wrap;
+        }
+        .badge-item {
+            display: flex; align-items: center; gap: 4px;
+            font-size: 10px; color: var(--muted);
+            font-weight: 600;
+        }
+        .badge-item svg { color: var(--green); }
+
+        .hidden { display: none !important; }
+
+        /* Backdrop */
+        .dropdown-backdrop {
+            display: none;
+            position: fixed; inset: 0; z-index: 199;
+        }
+        .dropdown-backdrop.open { display: block; }
+
+        /* pulse for live badge */
+        .live-dot {
+            width: 7px; height: 7px; border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 6px var(--green);
+            animation: blink 1s infinite;
+            display: inline-block; margin-right: 4px;
+        }
+
+        /* ── ICO MASCOT INTERACTIVE ── */
+        @keyframes icoOrbit { to { transform: rotate(360deg); } }
+        @keyframes icoGlowPulse { 0%,100%{opacity:.6} 50%{opacity:1} }
+        @keyframes icoWiggle {
+            0%,100%{transform:rotate(-8deg) scale(1)}
+            25%{transform:rotate(8deg) scale(1.08)}
+            50%{transform:rotate(-6deg) scale(1)}
+            75%{transform:rotate(6deg) scale(1.05)}
+        }
+        @keyframes icoJump {
+            0%,100%{transform:translateY(0) scale(1)}
+            30%{transform:translateY(-18px) scale(1.1)}
+            60%{transform:translateY(-8px) scale(1.05)}
+        }
+        @keyframes icoDance {
+            0%,100%{transform:rotate(0deg) scale(1)}
+            20%{transform:rotate(-15deg) scale(1.08)}
+            40%{transform:rotate(15deg) scale(1.12)}
+            60%{transform:rotate(-10deg) scale(1.06)}
+            80%{transform:rotate(10deg) scale(1.1)}
+        }
+        @keyframes icoSpin {
+            from{transform:rotate(0deg) scale(1.2)}
+            to{transform:rotate(360deg) scale(1.2)}
+        }
+        /* Toast wide mode */
+        #emakToast.toast-wide {
+            min-width:260px; gap:12px; padding:10px 20px 12px;
+            align-items:center;
+        }
+        #emakToast .toast-icon img { animation:icoWiggle 1.2s ease infinite; }
+    </style>
+</head>
+<body>
+
+<!-- ── PARTICLE BACKGROUND ── -->
+<div id="particleBg"></div>
+
+<!-- ── TOAST NOTIFICATION ── -->
+<div id="emakToast">
+    <span class="toast-icon" id="toastIcon">✅</span>
+    <span id="toastMsg">Berhasil!</span>
+    <div class="toast-bar" id="toastBar"></div>
+</div>
+
+<!-- ── DROPDOWN BACKDROP ── -->
+<div class="dropdown-backdrop" id="dropdownBackdrop" onclick="closeMenu()"></div>
+
+<!-- ── DROPDOWN MENU HORIZONTAL ── -->
+<div class="dropdown-menu" id="dropdownMenu">
+    <div class="dropdown-inner">
+        <a class="dropdown-item" href="https://cutt.ly/PastiMenangEmakQQ" onclick="closeMenu()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            Home
+        </a>
+        <a class="dropdown-item" href="https://11emakqq.casa/Register.aspx?lang=id" onclick="closeMenu()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Register
+        </a>
+        <a class="dropdown-item" href="https://github.com/playcdn/playcdn.github.io/releases/download/v1.0/pkvgames.apk" onclick="closeMenu()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0018 9h-1.26A8 8 0 103 16.29"/></svg>
+            Download
+        </a>
+        <a class="dropdown-item" href="https://direct.lc.chat/8917819" onclick="closeMenu()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            Live Chat
+        </a>
+    </div>
+</div>
+
+<!-- ── RUNNING TEXT TICKER — fixed, terdorong saat dropdown buka ── -->
+<div class="ticker" id="mainTicker">
+    <div class="ticker-track">
+        <div class="ticker-inner" id="tickerInner"></div>
+    </div>
+</div>
+
+<!-- ── NAVBAR ── -->
+<nav class="navbar">
+    <button class="navbar-menu-btn" id="menuBtn" onclick="toggleMenu()">
+        <span class="hamburger-icon">
+            <span></span>
+            <span></span>
+            <span></span>
+        </span>
+    </button>
+</nav>
+
+<!-- ── PAGE ── -->
+<div class="page">
+    <div class="wrap">
+
+        <!-- BRAND CENTER -->
+        <div class="brand-area">
+            <!-- Logo EmakQQ — hover effect saja, TANPA gambar bulat -->
+            <div id="emakLogoWrap" style="position:relative;display:inline-block;cursor:pointer;"
+                 onclick="emakLogoClick(this)"
+                 onmouseenter="emakLogoHover(this,true)"
+                 onmouseleave="emakLogoHover(this,false)">
+                <img id="emakLogoImg" src="logo.png" alt="EmakQQ"
+                     style="max-height:90px;width:auto;object-fit:contain;display:block;margin:0 auto;
+                            transition:transform .35s cubic-bezier(.34,1.56,.64,1), filter .3s;
+                            border-radius:12px;">
+                <!-- Glow overlay on hover -->
+                <div id="emakLogoGlow" style="
+                    position:absolute;inset:0;border-radius:12px;
+                    background:radial-gradient(ellipse,rgba(34,197,94,0.15),transparent 70%);
+                    opacity:0;transition:opacity .3s;pointer-events:none;">
+                </div>
+            </div>
+            <div class="brand-badge" style="margin-top:10px;">
+                <span class="live-dot"></span> Live · Deposit Otomatis 24/7
+            </div>
+        </div>
+
+        <!-- CARD -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M2 2h2v2H2z"/>
+                        <path d="M6 0v6H0V0zM5 1H1v4h4zM4 12H2v2h2z"/>
+                        <path d="M6 10v6H0v-6zm-5 1v4h4v-4zm11-9h2v2h-2z"/>
+                        <path d="M10 0v6h6V0zm5 1v4h-4V1zM8 1V0h1v2H8v2H7V1zm0 5V4h1v2zM6 8V7h1V6h1v2h1V7h5v1h-4v1H7V8zm0 0v1H2V8H1v1H0V7h3v1zm10 1h-1V7h1zm-1 0h-1v2h2v-1h-1zm-4 0h2v1h-1v1h-1zm2 3v-1h-1v1h-1v1H9v1h3v-2zm0 0h3v1h-2v1h-1zm-4-1v1h1v-2H7v1z"/>
+                        <path d="M7 12h1v3h4v1H7zm9 2v2h-3v-1h2v-1z"/>
+                    </svg>
+                </div>
+                <div class="card-header-text">
+                    <div class="title">⚡Deposit Instan QRIS⚡</div>
+                    <div class="sub">🔒 QR Unik · Proses &lt; 1 Menit · 24/7</div>
+                </div>
+            </div>
+
+            <div class="card-body">
+
+                <!-- STEP DOTS -->
+                <div class="steps">
+                    <div class="step-dot active" id="dot1"></div>
+                    <div class="step-line"></div>
+                    <div class="step-dot" id="dot2"></div>
+                    <div class="step-line"></div>
+                    <div class="step-dot" id="dot3"></div>
+                </div>
+
+                <!-- ═══ STEP 1: INPUT ═══ -->
+                <div id="step-input">
+
+                    <div class="input-group">
+                        <label class="input-label">User ID / Username</label>
+                        <div class="input-wrap">
+                            <span class="input-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            </span>
+                            <input type="text" id="userid" placeholder="Masukkan User ID" autocomplete="off">
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label class="input-label">Nominal Deposit <span class="input-label-badge">Unik Otomatis</span></label>
+                        <div class="input-wrap">
+                            <span class="input-icon">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/><circle cx="12" cy="15" r="1" fill="currentColor"/></svg>
+                            </span>
+                            <input type="number" id="nominal" placeholder="Rp 0" autocomplete="off" oninput="previewNominal(this.value)">
+                        </div>
+                        <div id="error-msg" class="error-msg"></div>
+                        <div id="nominal-preview" class="preview-nominal"></div>
+                        <div id="nom-hint" class="nom-hint">💡 Nominal unik otomatis · lebih mudah diverifikasi admin</div>
+                    </div>
+
+                    <!-- QUICK AMOUNTS -->
+                    <div class="quick-title">Pilih Nominal Cepat</div>
+                    <div class="quick-amounts">
+                        <button class="qa-btn" onclick="setQuick(10000)">Rp 10K</button>
+                        <button class="qa-btn" onclick="setQuick(20000)">Rp 20K</button>
+                        <button class="qa-btn" onclick="setQuick(50000)">Rp 50K</button>
+                        <button class="qa-btn" onclick="setQuick(100000)">Rp 100K</button>
+                        <button class="qa-btn" onclick="setQuick(200000)">Rp 200K</button>
+                        <button class="qa-btn" onclick="setQuick(500000)">Rp 500K</button>
+                    </div>
+
+                    <button class="btn btn-green" onclick="prosesPembayaran()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        BUAT QRIS SEKARANG
+                    </button>
+
+                </div>
+
+                <!-- ═══ STEP 2: QRIS ═══ -->
+                <div id="step-qris" class="hidden qris-section">
+
+                    <div class="merchant-tag" id="merchant-tag-display"><span style="width:5px;height:5px;border-radius:50%;background:var(--green);animation:blink 1s infinite;display:inline-block;margin-right:4px"></span><span id="merchant-name-display">EMAKQQ</span> — Terverifikasi</div>
+
+                    <div id="qris-capture-area" style="background:#111;border-radius:12px;padding:8px 0 2px;">
+                    <div class="qr-frame">
+                        <div class="qr-corner tl"></div>
+                        <div class="qr-corner tr"></div>
+                        <div class="qr-corner bl"></div>
+                        <div class="qr-corner br"></div>
+                        <div id="qr-canvas"></div>
+                        <div class="qr-scan-overlay" id="qrScanOverlay" style="display:none">
+                            <div class="qr-scan-line"></div>
+                        </div>
+                    </div>
+                    <div class="qris-label-tag">◈ QRIS — Scan & Pay ◈</div>
+
+                    <!-- NOMINAL -->
+                    <div class="nom-card">
+                        <div class="nom-card-inner">
+                            <div class="nom-card-top">
+                                <div>
+                                    <div class="nom-label">💰 Total Dibayar</div>
+                                    <div class="nom-value" id="display-nominal"></div>
+                                    <div class="nom-user" id="display-userid"></div>
+                                </div>
+                                <div class="nom-secure">
+                                    <div class="nom-secure-icon">🔒</div>
+                                    <div class="nom-secure-text">Aman</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="nom-divider"></div>
+                        <div class="nom-btn-row">
+                            <button class="copy-btn" id="copy-btn" onclick="copyNominal()">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+                                Salin Nominal
+                            </button>
+                            <button class="save-btn" id="save-btn" onclick="saveQrisImage()">
+                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                Simpan
+                            </button>
+                        </div>
+                    </div><!-- /nom-card -->
+                    </div><!-- /qris-capture-area -->
+
+                    <!-- TIMER -->
+                    <div class="timer-row" id="timer-row">
+                        <div class="timer-pulse"></div>
+                        <span class="timer-label">Expired dalam</span>
+                        <span class="timer-val" id="timer-display">05:00</span>
+                    </div>
+
+                    <!-- PAYMENT PROGRESS BAR -->
+                    <div id="paymentProgressWrap" style="display:none">
+                        <div id="paymentProgressBar"></div>
+                    </div>
+
+                    <!-- STATUS -->
+                    <div class="status-box" id="status-area">
+                        <div class="spin"></div>
+                        <span id="status-text">Menunggu pembayaran masuk...</span>
+                    </div>
+
+                    <!-- TRX ID -->
+                    <div class="trx-info" id="trx-id-display"></div>
+
+                    <!-- BUTTON MASUK -->
+                    <button id="btn-masuk" class="btn btn-green-outline hidden" onclick="redirectKeDashboard()">
+                        ✅ KLIK OK
+                    </button>
+
+                    <!-- BACK -->
+                    <button class="btn btn-ghost" onclick="resetForm()">← Ganti Nominal</button>
+
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- BOTTOM NAV DIHAPUS -->
+
+<!-- ── SUPPORTED BY SLIDER ── -->
+<div class="supported-section">
+    <div class="supported-label">
+        <span class="supported-dot"></span>
+        SUPPORTED BY
+        <span class="supported-dot"></span>
+    </div>
+    <div class="supported-track-wrap">
+        <div class="supported-track" id="supportedTrack">
+            <!-- Logo pertama -->
+            <div class="supported-item"><img src="bsi.webp" alt="BSI"></div>
+            <div class="supported-item"><img src="dana.webp" alt="DANA"></div>
+            <div class="supported-item"><img src="ovo.webp" alt="OVO"></div>
+            <div class="supported-item"><img src="gopay.webp" alt="GoPay"></div>
+            <div class="supported-item"><img src="linkaja.webp" alt="LinkAja"></div>
+            <div class="supported-item"><img src="shopeepay.webp" alt="ShopeePay"></div>
+            <div class="supported-item"><img src="permata.webp" alt="Permata"></div>
+            <div class="supported-item"><img src="bca.webp" alt="BCA"></div>
+            <div class="supported-item"><img src="bri.webp" alt="BRI"></div>
+            <div class="supported-item"><img src="bni.webp" alt="BNI"></div>
+            <div class="supported-item"><img src="mandiri.webp" alt="Mandiri"></div>
+            <div class="supported-item"><img src="seabank.webp" alt="SeaBank"></div>
+            <div class="supported-item"><img src="cimb.webp" alt="CIMB"></div>
+            <div class="supported-item"><img src="jago.webp" alt="Jago"></div>
+            <div class="supported-item"><img src="bjb.webp" alt="BJB"></div>
+            <div class="supported-item"><img src="danamon.webp" alt="Danamon"></div>
+            <!-- Duplikat buat loop seamless -->
+            <div class="supported-item"><img src="bsi.webp" alt="BSI"></div>
+            <div class="supported-item"><img src="dana.webp" alt="DANA"></div>
+            <div class="supported-item"><img src="ovo.webp" alt="OVO"></div>
+            <div class="supported-item"><img src="gopay.webp" alt="GoPay"></div>
+            <div class="supported-item"><img src="linkaja.webp" alt="LinkAja"></div>
+            <div class="supported-item"><img src="shopeepay.webp" alt="ShopeePay"></div>
+            <div class="supported-item"><img src="permata.webp" alt="Permata"></div>
+            <div class="supported-item"><img src="bca.webp" alt="BCA"></div>
+            <div class="supported-item"><img src="bri.webp" alt="BRI"></div>
+            <div class="supported-item"><img src="bni.webp" alt="BNI"></div>
+            <div class="supported-item"><img src="mandiri.webp" alt="Mandiri"></div>
+            <div class="supported-item"><img src="seabank.webp" alt="SeaBank"></div>
+            <div class="supported-item"><img src="cimb.webp" alt="CIMB"></div>
+            <div class="supported-item"><img src="jago.webp" alt="Jago"></div>
+            <div class="supported-item"><img src="bjb.webp" alt="BJB"></div>
+            <div class="supported-item"><img src="danamon.webp" alt="Danamon"></div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* ── SUPPORTED BY SECTION ── */
+.supported-section {
+    position: relative;
+    z-index: 2;
+    padding: 14px 0 20px;
+    background: linear-gradient(180deg, transparent 0%, rgba(34,197,94,0.03) 50%, transparent 100%);
+    border-top: 1px solid rgba(34,197,94,0.12);
+    margin-top: -10px;
+}
+
+.supported-label {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-transform: uppercase;
+}
+
+.supported-dot {
+    display: inline-block;
+    width: 30px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(34,197,94,0.4), transparent);
+}
+
+.supported-track-wrap {
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+}
+
+/* Fade kiri kanan */
+.supported-track-wrap::before,
+.supported-track-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 40px;
+    z-index: 2;
+    pointer-events: none;
+}
+.supported-track-wrap::before {
+    left: 0;
+    background: linear-gradient(90deg, var(--black), transparent);
+}
+.supported-track-wrap::after {
+    right: 0;
+    background: linear-gradient(270deg, var(--black), transparent);
+}
+
+.supported-track {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    width: max-content;
+    animation: scrollLogos 28s linear infinite;
+}
+
+.supported-track:hover {
+    animation-play-state: paused;
+}
+
+.supported-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 16px;
+    flex-shrink: 0;
+}
+
+.supported-item img {
+    height: 24px; width: auto; max-width: 90px;
+    object-fit: contain;
+    mix-blend-mode: screen;
+    filter: brightness(1.2) saturate(1.1) contrast(1.05);
+    opacity: 0.9;
+    transition: filter .3s, opacity .3s, transform .3s, mix-blend-mode .2s;
+    border-radius: 3px;
+}
+.supported-item { background: transparent !important; }
+.supported-item img:hover {
+    mix-blend-mode: normal;
+    filter: brightness(1.25) saturate(1.4) drop-shadow(0 0 6px rgba(34,197,94,0.6));
+    opacity: 1;
+    transform: scale(1.12) translateY(-2px);
+}
+
+@keyframes scrollLogos {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+</style>
+
+<!-- ── FLOATING CHAT BUTTON (bulatan pojok kanan bawah) ── -->
+<div id="floatChatBtn" onclick="openChatPopup()" style="
+    position: fixed;
+    bottom: 24px;
+    right: 18px;
+    z-index: 200;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    box-shadow: 0 4px 20px rgba(34,197,94,0.55), 0 2px 8px rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    animation: floatPulse 2.5s infinite;
+    transition: transform .2s;
+" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">
+    <!-- EmakQQ logo kecil di bulatan -->
+    <img src="popup.png" alt="EmakQQ" style="width:52px;height:52px;object-fit:contain;border-radius:50%;">
+    <!-- Notif dot -->
+    <div style="
+        position:absolute; top:2px; right:2px;
+        width:14px; height:14px;
+        background:#ef4444;
+        border-radius:50%;
+        border:2px solid #000;
+        display:flex; align-items:center; justify-content:center;
+        font-size:8px; font-weight:800; color:#fff;
+        font-family:inherit;
+    ">1</div>
+</div>
+
+<!-- ── TELEGRAM-STYLE CHAT POPUP ── -->
+<div id="chatPopupOverlay" onclick="closeChatPopupOutside(event)" style="
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: rgba(0,0,0,0.4);
+">
+</div>
+
+<div id="chatPopup" style="
+    display: none;
+    position: fixed;
+    bottom: 90px;
+    right: 12px;
+    z-index: 301;
+    width: 300px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.06);
+    animation: popupSlideUp .3s cubic-bezier(.22,1,.36,1);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    transition: height .3s ease;
+">
+    <!-- ═══ HEADER — selalu tampil ═══ -->
+    <div style="
+        background: #1e2a1e;
+        border-bottom: 1px solid rgba(34,197,94,0.2);
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+    ">
+        <img src="logo.png" alt="EmakQQ" style="width:38px;height:38px;border-radius:50%;object-fit:contain;background:#0d1a0d;border:2px solid #22c55e;flex-shrink:0;">
+        <div style="flex:1;min-width:0;">
+            <div id="chatHeaderTitle" style="font-size:13px;font-weight:700;color:#fff;line-height:1.2;">EmakQQ</div>
+            <div id="chatHeaderSub" style="font-size:10px;color:#22c55e;font-weight:600;">TELEGRAM : 085185271939</div>
+        </div>
+        <!-- Tombol back (muncul pas di mode LiveChat) -->
+        <button id="btnBackToMenu" onclick="switchToMenu()" style="
+            display:none;background:none;border:none;color:#22c55e;
+            font-size:13px;cursor:pointer;font-weight:700;
+            padding:4px 8px;border-radius:8px;
+            border:1px solid rgba(34,197,94,0.3);
+            font-family:inherit;transition:background .2s;
+        " onmouseover="this.style.background='rgba(34,197,94,0.1)'" onmouseout="this.style.background='none'">← Kembali</button>
+        <button onclick="closeChatPopup()" style="
+            background:none;border:none;color:#666;
+            font-size:18px;cursor:pointer;
+            width:28px;height:28px;flex-shrink:0;
+            display:flex;align-items:center;justify-content:center;
+            border-radius:50%;transition:background .2s;
+        " onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='none'">✕</button>
+    </div>
+
+    <!-- ═══ MODE 1: MENU ═══ -->
+    <div id="chatModeMenu" style="background:#0f1a0f;padding:12px 10px;">
+
+        <!-- Bubble pesan -->
+        <div style="
+            background:#1a2a1a;
+            border-radius:4px 14px 14px 14px;
+            padding:10px;
+            margin-bottom:10px;
+            border:1px solid rgba(34,197,94,0.15);
+        ">
+            <img src="hubungiemak.png" alt="Panggil Emak"
+                 style="width:100%;border-radius:10px;display:block;margin-bottom:10px;">
+
+            <div style="font-size:11px;color:#ccc;font-weight:600;margin-bottom:8px;text-align:center;">
+                Hubungi Kami langsung dibawah ini :
+            </div>
+
+            <!-- Tombol LIVE RTP -->
+            <a href="https://cutt.ly/RTP_LIVE_EMAKQQ" target="_blank" style="
+                display:block;text-decoration:none;margin-bottom:6px;
+                background:linear-gradient(135deg,#22c55e,#16a34a);
+                border-radius:8px;padding:11px 10px;
+                text-align:center;font-size:13px;font-weight:800;
+                color:#000;letter-spacing:.5px;
+                box-shadow:0 3px 12px rgba(34,197,94,0.4);
+                transition:opacity .2s;
+            " onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
+                LIVE RTP
+            </a>
+
+            <!-- Tombol WHATSAPP -->
+            <a href="https://cutt.ly/WA-EMAKQQ" target="_blank" style="
+                display:block;text-decoration:none;margin-bottom:6px;
+                background:linear-gradient(135deg,#22c55e,#16a34a);
+                border-radius:8px;padding:11px 10px;
+                text-align:center;font-size:13px;font-weight:800;
+                color:#000;letter-spacing:.5px;
+                box-shadow:0 3px 12px rgba(34,197,94,0.4);
+                transition:opacity .2s;
+            " onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
+                WHATSAPP
+            </a>
+
+            <!-- Tombol TELEGRAM -->
+            <a href="https://t.me/EMAKQQCS" target="_blank" style="
+                display:block;text-decoration:none;margin-bottom:6px;
+                background:linear-gradient(135deg,#22c55e,#16a34a);
+                border-radius:8px;padding:11px 10px;
+                text-align:center;font-size:13px;font-weight:800;
+                color:#000;letter-spacing:.5px;
+                box-shadow:0 3px 12px rgba(34,197,94,0.4);
+                transition:opacity .2s;
+            " onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
+                TELEGRAM
+            </a>
+
+            <!-- Tombol LINK SLOT GACOR — merah -->
+            <a href="https://cutt.ly/Loginemakbet" target="_blank" style="
+                display:block;text-decoration:none;
+                background:linear-gradient(135deg,#ef4444,#b91c1c);
+                border-radius:8px;padding:11px 10px;
+                text-align:center;font-size:13px;font-weight:800;
+                color:#fff;letter-spacing:.5px;
+                box-shadow:0 3px 12px rgba(239,68,68,0.4);
+                transition:opacity .2s;
+            " onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
+                LINK SLOT GACOR
+            </a>
+
+            <div style="font-size:9px;color:#ffffff;text-align:right;margin-top:8px;">EmakQQ Live 24/7</div>
+        </div>
+
+        <!-- Input area — langsung real input, switch + focus saat ketik -->
+        <div style="background:#0a180a;border-top:1px solid rgba(34,197,94,0.2);padding:8px;display:flex;align-items:center;gap:6px;border-radius:0 0 0 0;">
+            <label id="attachLabelMenu" for="fileUploadInputMenu" title="Kirim File/Gambar"
+                   style="width:32px;height:32px;border-radius:50%;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .2s;"
+                   onmouseover="this.style.background='rgba(34,197,94,0.22)'" onmouseout="this.style.background='rgba(34,197,94,0.1)'">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 01-8.49-8.49l9.19-9.19a4 4 0 015.66 5.66l-9.2 9.19a2 2 0 01-2.83-2.83l8.49-8.48"/></svg>
+            </label>
+            <input type="file" id="fileUploadInputMenu" accept="image/*,video/*,.pdf,.doc,.docx,.zip" multiple style="display:none;" onchange="handleFileSelectedMenu(this)">
+            <input type="text" id="chatMenuQuickInput"
+                   placeholder="Tulis pesan ke CS..."
+                   style="flex:1;background:#111;border:1px solid #2a2a2a;border-radius:20px;padding:8px 14px;color:#f0f0f0;font-size:12px;outline:none;font-family:'Plus Jakarta Sans',sans-serif;transition:border-color .2s;"
+                   onclick="switchToLiveChatAndFocus()"
+                   onfocus="switchToLiveChatAndFocus()"
+                   onkeypress="if(event.key==='Enter'){ switchToLiveChatAndFocus(); }">
+            <button onclick="switchToLiveChatAndFocus()"
+                    style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#22c55e,#16a34a);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;box-shadow:0 3px 10px rgba(34,197,94,0.4);transition:transform .15s;"
+                    onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="#000"><path d="M22 2L11 13M22 2L15 22l-4-9-9-4 20-7z"/></svg>
+            </button>
+        </div>
+        <div style="text-align:center;font-size:9px;color:#444;padding:3px 0 2px;background:#0a180a;border-radius:0 0 16px 16px;">Powered by ⚡ LiveChat Enterprise</div>
+    </div>
+
+    <!-- MODE 2: LIVE CHAT CS — buka LC langsung -->
+    <div id="chatModeLive" style="display:none;flex-direction:column;background:#0d1a0d;height:490px;position:relative;overflow:hidden;">
+        <!-- IFRAME LiveChat langsung embed di dalam box -->
+        <iframe
+            id="livechatIframe"
+            src="about:blank"
+            style="flex:1;width:100%;border:none;display:block;"
+            allow="microphone; camera"
+            title="EmakQQ Live Chat">
+        </iframe>
+        <div style="text-align:center;font-size:9px;color:#333;padding:3px 0;background:#0a180a;flex-shrink:0;">Powered by &#9889; LiveChat Enterprise</div>
+    </div>
+</div>
+
+<style>
+@keyframes floatPulse {
+    0%,100% { box-shadow: 0 4px 20px rgba(34,197,94,0.55), 0 2px 8px rgba(0,0,0,0.4); }
+    50%      { box-shadow: 0 4px 30px rgba(34,197,94,0.85), 0 2px 8px rgba(0,0,0,0.4); }
+}
+@keyframes popupSlideUp {
+    from { opacity:0; transform: translateY(20px) scale(0.95); }
+    to   { opacity:1; transform: translateY(0) scale(1); }
+}
+</style>
+
+<script>
+/* =============================================
+   EmakQQ Custom Chat Engine - CLEAN VERSION
+   ============================================= */
+var emakFiles = [];
+
+function openChatPopup() {
+    var p = document.getElementById('chatPopup');
+    var o = document.getElementById('chatPopupOverlay');
+    p.style.display = 'block';
+    o.style.display = 'block';
+    p.style.animation = 'none';
+    p.offsetHeight; // force reflow
+    p.style.animation = 'popupSlideUp .3s cubic-bezier(.22,1,.36,1)';
+    var dot = document.querySelector('#floatChatBtn > div');
+    if (dot) dot.style.display = 'none';
+}
+
+function closeChatPopup() {
+    var p = document.getElementById('chatPopup');
+    var o = document.getElementById('chatPopupOverlay');
+    p.style.opacity = '0';
+    p.style.transform = 'translateY(12px) scale(0.96)';
+    p.style.transition = 'opacity .2s, transform .2s';
+    setTimeout(function() {
+        p.style.display = 'none';
+        o.style.display = 'none';
+        p.style.opacity = '';
+        p.style.transform = '';
+        p.style.transition = '';
+    }, 200);
+}
+
+function closeChatPopupOutside(e) {
+    if (e.target === document.getElementById('chatPopupOverlay')) {
+        closeChatPopup();
+    }
+}
+
+function switchToLiveChat() {
+    document.getElementById('chatModeMenu').style.display = 'none';
+    document.getElementById('chatModeLive').style.display = 'flex';
+    document.getElementById('chatHeaderTitle').innerText = 'Live Chat CS';
+    document.getElementById('chatHeaderSub').innerHTML = '<span style="color:#22c55e;font-size:8px;">&#9679;</span> Online &middot; EmakQQ Support';
+    document.getElementById('btnBackToMenu').style.display = 'block';
+    // Load iframe LiveChat langsung embed di dalam box
+    var iframe = document.getElementById('livechatIframe');
+    if (iframe && iframe.src === 'about:blank') {
+        iframe.src = 'https://secure.livechatenterprise.com/customer/action/open_chat?license_id=8917819';
+    }
+}
+
+function openLiveChat() {
+    // Langsung switch ke live chat dengan iframe embedded
+    switchToLiveChat();
+}
+
+function lcIframeLoaded() {}
+
+function switchToMenu() {
+    document.getElementById('chatModeLive').style.display = 'none';
+    document.getElementById('chatModeMenu').style.display = 'block';
+    document.getElementById('chatHeaderTitle').innerText = 'EmakQQ';
+    document.getElementById('chatHeaderSub').innerText = 'TELEGRAM : 085185271939';
+    document.getElementById('btnBackToMenu').style.display = 'none';
+}
+
+function handleFileSelected(input) {
+    emakFiles = Array.from(input.files);
+    if (!emakFiles.length) return;
+    var pa = document.getElementById('filePreviewArea');
+    var pc = document.getElementById('filePreviewContent');
+    pa.style.display = 'block';
+    pc.innerHTML = '';
+    emakFiles.forEach(function(file) {
+        var w = document.createElement('div');
+        w.style.cssText = 'display:inline-flex;align-items:center;background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.3);border-radius:8px;padding:4px 8px;gap:5px;max-width:130px;';
+        var isImg = file.type.indexOf('image') === 0;
+        if (isImg) {
+            var r = new FileReader();
+            r.onload = function(ev) {
+                var img = document.createElement('img');
+                img.src = ev.target.result;
+                img.style.cssText = 'width:32px;height:32px;object-fit:cover;border-radius:4px;flex-shrink:0;';
+                w.insertBefore(img, w.firstChild);
+            };
+            r.readAsDataURL(file);
+        } else {
+            w.innerHTML = '<span style="font-size:15px;">&#128196;</span>';
+        }
+        var nm = document.createElement('span');
+        nm.textContent = file.name;
+        nm.style.cssText = 'font-size:10px;color:#ccc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        w.appendChild(nm);
+        pc.appendChild(w);
+    });
+}
+
+function cancelFileSelection() {
+    emakFiles = [];
+    var inp = document.getElementById('fileUploadInput');
+    if (inp) inp.value = '';
+    document.getElementById('filePreviewArea').style.display = 'none';
+    document.getElementById('filePreviewContent').innerHTML = '';
+}
+
+function sendChatMsg() {
+    var inp = document.getElementById('chatInputText');
+    var txt = inp ? inp.value.trim() : '';
+    if (!txt && !emakFiles.length) {
+        if (inp) { inp.style.borderColor='#ef4444'; setTimeout(function(){ inp.style.borderColor='#2a2a2a'; }, 600); }
+        return;
+    }
+    var msgs = document.getElementById('chatMessages');
+    var now = new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+
+    // ── KIRIM FILE ──
+    if (emakFiles.length) {
+        emakFiles.forEach(function(file) {
+            var isImg = file.type.indexOf('image') === 0;
+            var box = document.createElement('div');
+            box.style.cssText = 'display:flex;justify-content:flex-end;margin-bottom:4px;animation:emakMsgIn .25s ease;';
+            if (isImg) {
+                var r = new FileReader();
+                r.onload = function(ev) {
+                    box.innerHTML = '<div style="max-width:78%;">'
+                        + '<img src="' + ev.target.result + '" style="max-width:180px;max-height:200px;border-radius:12px;border:2px solid rgba(34,197,94,0.4);display:block;margin-left:auto;cursor:pointer;" onclick="emakZoom(this.src)">'
+                        + '<div style="font-size:9px;color:#555;margin-top:3px;text-align:right;">' + now + ' <span style="color:#22c55e;">&#10003;&#10003;</span></div>'
+                        + '</div>';
+                    // Kirim ke LC sebagai attachment info
+                    emakLCSend('[Gambar dikirim: ' + file.name + ']');
+                };
+                r.readAsDataURL(file);
+            } else {
+                var sz = (file.size/1024).toFixed(1) + ' KB';
+                box.innerHTML = '<div style="max-width:80%;text-align:right;">'
+                    + '<div style="background:rgba(34,197,94,0.18);border:1px solid rgba(34,197,94,0.35);border-radius:12px;padding:9px 12px;display:inline-flex;align-items:center;gap:8px;">'
+                    + '<span style="font-size:22px;">&#128196;</span>'
+                    + '<div style="text-align:left;"><div style="font-size:11px;color:#fff;font-weight:700;">' + file.name + '</div><div style="font-size:9px;color:#888;">' + sz + '</div></div>'
+                    + '</div>'
+                    + '<div style="font-size:9px;color:#555;margin-top:3px;text-align:right;">' + now + ' <span style="color:#22c55e;">&#10003;&#10003;</span></div>'
+                    + '</div>';
+                emakLCSend('[File dikirim: ' + file.name + ' (' + sz + ')]');
+            }
+            msgs.appendChild(box);
+        });
+        cancelFileSelection();
+    }
+
+    // ── KIRIM TEKS ──
+    if (txt) {
+        var safe = txt.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        var b = document.createElement('div');
+        b.style.cssText = 'display:flex;justify-content:flex-end;animation:emakMsgIn .25s ease;';
+        b.innerHTML = '<div style="max-width:80%;">'
+            + '<div style="background:linear-gradient(135deg,rgba(34,197,94,0.25),rgba(22,163,74,0.2));border:1px solid rgba(34,197,94,0.4);border-radius:14px 4px 14px 14px;padding:9px 12px;font-size:12px;color:#f0f0f0;line-height:1.5;">' + safe + '</div>'
+            + '<div style="font-size:9px;color:#555;margin-top:3px;text-align:right;">' + now + ' <span style="color:#22c55e;">&#10003;&#10003;</span></div>'
+            + '</div>';
+        msgs.appendChild(b);
+        inp.value = '';
+        // Kirim ke LiveChat Enterprise
+        emakLCSend(txt);
+    }
+
+    msgs.scrollTop = msgs.scrollHeight;
+}
+
+// ══════════════════════════════════════
+//  LiveChat Enterprise Integration
+//  License: 8917819
+// ══════════════════════════════════════
+var emakLCSession = {
+    active: false,
+    chatId: null,
+    threadId: null,
+    token: null,
+    orgId: 'da5a1660-cf13-4fd2-8fe1-8ee83e58a1cc', // LiveChat Org dari license 8917819
+    licenseId: '8917819',
+    polling: null
+};
+
+// Init LC session otomatis saat chat dibuka
+function emakLCInit() {
+    if (emakLCSession.active) return;
+    // Start new chat session via LiveChat Customer API v3.6
+    fetch('https://api.livechatinc.com/v3.6/customer/action/start_chat', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Region': 'fra'
+        },
+        body: JSON.stringify({
+            organization_id: emakLCSession.orgId,
+            chat: {
+                thread: {
+                    events: [{
+                        type: 'message',
+                        text: 'Halo! Saya butuh bantuan deposit QRIS.',
+                        recipients: 'all'
+                    }]
+                }
+            }
+        })
+    })
+    .then(function(r){ return r.json(); })
+    .then(function(data) {
+        if (data && data.chat_id) {
+            emakLCSession.active = true;
+            emakLCSession.chatId = data.chat_id;
+            emakLCSession.threadId = data.thread_id;
+            emakLCSession.token = data.access_token || null;
+            console.log('[EmakLC] Session started:', data.chat_id);
+            emakLCStartPolling();
+        } else {
+            // Fallback: gunakan widget LC langsung
+            emakLCFallback();
+        }
+    })
+    .catch(function(e) {
+        console.warn('[EmakLC] API tidak tersedia, pakai fallback:', e);
+        emakLCFallback();
+    });
+}
+
+// Fallback: buka LC langsung di tab baru (atau iframe)
+function emakLCFallback() {
+    console.log('[EmakLC] Fallback mode aktif');
+    // Show info di chat box bahwa LC siap via link
+    emakAppendCSMsg('CS kami siap membantu! Untuk pengalaman terbaik kamu juga bisa <a href="https://secure.livechatenterprise.com/customer/action/open_chat?license_id=8917819" target="_blank" style="color:#22c55e;text-decoration:underline;">buka live chat</a> langsung. Atau lanjut chat di sini! 😊');
+}
+
+// Kirim pesan ke LC
+function emakLCSend(text) {
+    if (!emakLCSession.active || !emakLCSession.chatId) return;
+    fetch('https://api.livechatinc.com/v3.6/customer/action/send_event', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + emakLCSession.token,
+            'X-Region': 'fra'
+        },
+        body: JSON.stringify({
+            chat_id: emakLCSession.chatId,
+            event: {
+                type: 'message',
+                text: text,
+                recipients: 'all'
+            }
+        })
+    }).catch(function(e){ console.warn('[EmakLC] Send failed:', e); });
+}
+
+// Polling untuk dapet reply dari CS
+function emakLCStartPolling() {
+    if (emakLCSession.polling) clearInterval(emakLCSession.polling);
+    emakLCSession.polling = setInterval(function() {
+        if (!emakLCSession.active || !emakLCSession.chatId) return;
+        fetch('https://api.livechatinc.com/v3.6/customer/action/list_chats', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + emakLCSession.token,
+                'X-Region': 'fra'
+            },
+            body: JSON.stringify({ chat_id: emakLCSession.chatId })
+        })
+        .then(function(r){ return r.json(); })
+        .then(function(data) {
+            if (data && data.chats && data.chats[0]) {
+                var thread = data.chats[0].thread;
+                if (thread && thread.events) {
+                    emakLCProcessEvents(thread.events);
+                }
+            }
+        })
+        .catch(function(e){});
+    }, 3000);
+}
+
+var emakLCLastEventId = null;
+function emakLCProcessEvents(events) {
+    events.forEach(function(ev) {
+        if (ev.type !== 'message') return;
+        if (ev.id === emakLCLastEventId) return;
+        // Hanya tampilkan pesan dari agent (bukan customer)
+        if (ev.author_id && !ev.author_id.includes('customer')) {
+            emakLCLastEventId = ev.id;
+            emakAppendCSMsg(ev.text || '');
+        }
+    });
+}
+
+// Append pesan CS ke chat box
+function emakAppendCSMsg(text) {
+    var msgs = document.getElementById('chatMessages');
+    if (!msgs) return;
+    var rt = new Date().toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+    // Hapus typing indicator dulu kalau ada
+    var ti = document.getElementById('emakTyping');
+    if (ti) ti.remove();
+    var rb = document.createElement('div');
+    rb.style.cssText = 'display:flex;align-items:flex-end;gap:6px;animation:emakMsgIn .3s ease;';
+    rb.innerHTML = '<img src="logo.png" style="width:26px;height:26px;border-radius:50%;object-fit:cover;border:1.5px solid #22c55e;flex-shrink:0;">'
+        + '<div style="max-width:82%;">'
+        + '<div style="font-size:9px;color:#22c55e;font-weight:700;margin-bottom:3px;">EmakQQ CS</div>'
+        + '<div style="background:#1a2e1a;border:1px solid rgba(34,197,94,0.2);border-radius:4px 14px 14px 14px;padding:9px 12px;font-size:12px;color:#e0e0e0;line-height:1.5;">' + text + '</div>'
+        + '<div style="font-size:9px;color:#555;margin-top:3px;padding-left:4px;">' + rt + '</div>'
+        + '</div>';
+    msgs.appendChild(rb);
+    msgs.scrollTop = msgs.scrollHeight;
+}
+
+// Show typing indicator
+function emakShowTyping() {
+    var msgs = document.getElementById('chatMessages');
+    if (!msgs || document.getElementById('emakTyping')) return;
+    var ti = document.createElement('div');
+    ti.id = 'emakTyping';
+    ti.style.cssText = 'display:flex;align-items:flex-end;gap:6px;animation:emakMsgIn .25s ease;';
+    ti.innerHTML = '<img src="logo.png" style="width:24px;height:24px;border-radius:50%;border:1.5px solid #22c55e;object-fit:cover;">'
+        + '<div style="background:#1a2e1a;border:1px solid rgba(34,197,94,0.2);border-radius:4px 12px 12px 12px;padding:10px 14px;display:flex;gap:4px;align-items:center;">'
+        + '<span class="etdot"></span><span class="etdot" style="animation-delay:.2s"></span><span class="etdot" style="animation-delay:.4s"></span>'
+        + '</div>';
+    msgs.appendChild(ti);
+    msgs.scrollTop = msgs.scrollHeight;
+}
+
+function emakZoom(src) {
+    var ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.93);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:zoom-out;';
+    ov.innerHTML = '<img src="' + src + '" style="max-width:95vw;max-height:90vh;border-radius:10px;box-shadow:0 0 60px rgba(34,197,94,0.3);">';
+    ov.onclick = function() { document.body.removeChild(ov); };
+    document.body.appendChild(ov);
+}
+
+function hideLcLoading() {}
+</script>
+
+<script>
+// ═══════════════════════════════════════
+//  CONFIG — SESUAIKAN DI SINI BRO!
+// ═══════════════════════════════════════
+const CONFIG = {
+    merchantName: "NISA SHOP OK26259",
+    merchantCity: "SUKABUMI",
+    qrisStatic: "00020101021126670016COM.NOBUBANK.WWW01189360050300000879140214250915000002780303UMI51440014ID.CO.QRIS.WWW0215ID20254358348870303UMI5204541153033605802ID5919NISA SHOP OK26259936008SUKABUMI61054311162070703A016304",
+    redirectUrl: "https://11emakqq.casa/",
+    timerDuration: 300,        // detik (5 menit)
+    simulasiDelay: 10000,      // ms sebelum simulasi detected (10 detik)
+    waNumber: "6285185271939",
+    telegramUrl: "https://t.me/EMAKQQCS",
+};
+
+let timerInterval = null;
+let currentNominal = 0;
+
+// ─── LOAD QRIS DINAMIS DARI DASHBOARD ───
+function loadQrisFromDashboard() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('emakqq_qris') || 'null');
+        if (saved && saved.qrisString) {
+            CONFIG.qrisStatic   = saved.qrisString;
+            CONFIG.merchantName = saved.merchantName || CONFIG.merchantName;
+            // Update merchant name di UI
+            const nameEl = document.getElementById('merchant-name-display');
+            if (nameEl) nameEl.textContent = saved.merchantName;
+        }
+    } catch(e) { console.warn('Load QRIS from dashboard failed:', e); }
+}
+// Jalanin saat halaman load
+loadQrisFromDashboard();
+// Re-sync kalau dashboard update QRIS di tab lain
+window.addEventListener('storage', function(e) {
+    if (e.key === 'emakqq_qris') loadQrisFromDashboard();
+});
+
+// ─── TICKER — muncul dari kanan, jalan ke kiri, habis → jeda → ulang ───
+var _tickerRunning = false;
+var _tickerInterval = null;
+
+(function setupTicker() {
+    const DEFAULT_MSG = "SELAMAT DATANG DI SITUS EMAKQQ  ◆  PELAYANAN VIP SILAKAN HUBUNGI WHATSAPP : 085185271939  ◆  TELEGRAM : @EMAKQQCS  ◆  LINK : 11EMAKQQ.XYZ  ◆  MINIMAL DEPOSIT VIRTUAL ACCOUNT RP 5.000  ◆  RATE TELKOMSEL & XL 85%  ◆  SEMUA BANK : ONLINE";
+    const el = document.getElementById('tickerInner');
+
+    function getTickerMsg() {
+        return localStorage.getItem('emakqq_ticker_live') || localStorage.getItem('emakqq_ticker') || DEFAULT_MSG;
+    }
+
+    function updateTickerText() {
+        const msg = getTickerMsg();
+        if (el.textContent !== msg) {
+            el.textContent = msg;
+        }
+    }
+
+    const speed = 90; // px per detik
+    const delayMs = 2000; // jeda setelah teks habis
+
+    function runTicker() {
+        updateTickerText();
+        const trackW = el.parentElement.offsetWidth;
+        const textW  = el.offsetWidth;
+        const totalDist = trackW + textW;
+        const durationS = totalDist / speed;
+
+        // Reset posisi ke kanan layar
+        el.style.transition = 'none';
+        el.style.left = trackW + 'px';
+
+        // Force reflow
+        el.getBoundingClientRect();
+
+        // Animasi jalan ke kiri
+        el.style.transition = `left ${durationS}s linear`;
+        el.style.left = -textW + 'px';
+
+        // Setelah selesai, jeda lalu ulang
+        setTimeout(runTicker, durationS * 1000 + delayMs);
+    }
+
+    // Listen perubahan dari dashboard (tab lain)
+    window.addEventListener('storage', function(e) {
+        if (e.key === 'emakqq_ticker_live' || e.key === 'emakqq_ticker') {
+            updateTickerText();
+        }
+    });
+
+    // Jalankan langsung setelah DOM siap
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', runTicker);
+    } else {
+        setTimeout(runTicker, 100);
+    }
+})();
+
+// ─── TOGGLE MENU DROPDOWN ───
+function toggleMenu() {
+    const menu     = document.getElementById('dropdownMenu');
+    const backdrop = document.getElementById('dropdownBackdrop');
+    const btn      = document.getElementById('menuBtn');
+    const ticker   = document.getElementById('mainTicker');
+    const page     = document.querySelector('.page');
+    const isOpen   = menu.classList.contains('open');
+    if (isOpen) {
+        menu.classList.remove('open');
+        backdrop.classList.remove('open');
+        btn.classList.remove('active');
+        ticker.classList.remove('pushed');
+        page.classList.remove('pushed');
+    } else {
+        menu.classList.add('open');
+        backdrop.classList.add('open');
+        btn.classList.add('active');
+        ticker.classList.add('pushed');
+        page.classList.add('pushed');
+    }
+}
+function closeMenu() {
+    document.getElementById('dropdownMenu').classList.remove('open');
+    document.getElementById('dropdownBackdrop').classList.remove('open');
+    document.getElementById('menuBtn').classList.remove('active');
+    document.getElementById('mainTicker').classList.remove('pushed');
+    document.querySelector('.page').classList.remove('pushed');
+}
+
+// ─── QUICK AMOUNT ───
+function setQuick(val) {
+    // Tambahin nominal unik (random 100-899)
+    const unik = val + Math.floor(Math.random() * 800) + 100;
+    document.getElementById('nominal').value = unik;
+    previewNominal(unik);
+    document.querySelectorAll('.qa-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+}
+
+// ─── PREVIEW NOMINAL ───
+function previewNominal(val) {
+    const el = document.getElementById('nominal-preview');
+    const hint = document.getElementById('nom-hint');
+    const nom = parseInt(val);
+    if (!val || isNaN(nom)) {
+        el.innerText = '';
+        if (hint) { hint.className = 'nom-hint'; hint.innerHTML = '💡 Nominal unik otomatis · lebih mudah diverifikasi admin'; }
+        return;
+    }
+    if (nom < 5000) {
+        el.innerText = '';
+        if (hint) { hint.className = 'nom-hint invalid'; hint.innerHTML = '❌ Minimal deposit Rp 5.000'; }
+        return;
+    }
+    el.innerText = '→ Rp ' + nom.toLocaleString('id-ID');
+    if (hint) { hint.className = 'nom-hint valid'; hint.innerHTML = '✅ Nominal valid · Siap generate QRIS!'; }
+}
+
+// ─── BUILD QRIS STRING DINAMIS ───
+function buildQrisString(nominal) {
+    let base = CONFIG.qrisStatic;
+
+    // Strip CRC
+    const crcIdx = base.lastIndexOf("6304");
+    if (crcIdx !== -1) base = base.substring(0, crcIdx);
+
+    // Parse TLV — remove field 54 lama
+    let parsed = "";
+    let i = 0;
+    while (i < base.length) {
+        const tag = base.substring(i, i + 2);
+        const len = parseInt(base.substring(i + 2, i + 4));
+        if (isNaN(len) || i + 4 + len > base.length) { parsed += base.substring(i); break; }
+        if (tag !== "54") parsed += base.substring(i, i + 4 + len);
+        i += 4 + len;
+    }
+
+    // Inject field 54 baru
+    const nomStr = nominal.toString();
+    const field54 = "54" + String(nomStr.length).padStart(2, "0") + nomStr;
+    if (parsed.includes("5802ID")) {
+        parsed = parsed.replace("5802ID", field54 + "5802ID");
+    } else {
+        parsed += field54;
+    }
+
+    // Append CRC
+    parsed += "6304";
+    const checksum = crc16(parsed);
+    parsed += checksum.toString(16).toUpperCase().padStart(4, "0");
+    return parsed;
+}
+
+// ─── CRC16 CCITT ───
+function crc16(str) {
+    let crc = 0xFFFF;
+    for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+            crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+        }
+    }
+    return crc & 0xFFFF;
+}
+
+// ─── GENERATE TRX ID ───
+function generateTrxId() {
+    const ts = Date.now().toString(36).toUpperCase();
+    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+    return "TRX-" + ts + "-" + rand;
+}
+
+// ─── PROSES PEMBAYARAN ───
+function prosesPembayaran() {
+    const user  = document.getElementById('userid').value.trim();
+    const nomInput = document.getElementById('nominal').value;
+    const error = document.getElementById('error-msg');
+
+    if (!user || !nomInput) {
+        error.innerHTML = '⚠️ User ID dan Nominal wajib diisi!'; return;
+    }
+    const nom = parseInt(nomInput);
+    if (isNaN(nom) || nom < 5000) {
+        error.innerHTML = '⚠️ Minimal deposit adalah Rp 5.000'; return;
+    }
+    if (nom % 1000 === 0) {
+        const saran = nom + Math.floor(Math.random() * 800) + 100;
+        error.innerHTML = `⚠️ Gunakan nominal unik! Contoh: <b>Rp ${saran.toLocaleString('id-ID')}</b>`; return;
+    }
+
+    error.innerHTML = '';
+    currentNominal = nom;
+    setStep(2);
+
+    document.getElementById('display-nominal').innerText = 'Rp ' + nom.toLocaleString('id-ID');
+    document.getElementById('display-userid').innerText  = '👤 ' + user;
+    document.getElementById('trx-id-display').innerHTML = 'ID Transaksi: <span>' + generateTrxId() + '</span>';
+
+    generateQR(nom);
+
+    document.getElementById('step-input').classList.add('hidden');
+    document.getElementById('step-qris').classList.remove('hidden');
+    startTimer(CONFIG.timerDuration);
+
+    // Push request ke localStorage untuk dashboard
+    const trxRawText = document.getElementById('trx-id-display').innerText || '';
+    const trxMatch0 = trxRawText.match(/TRX-[A-Z0-9\-]+/);
+    const trxId = trxMatch0 ? trxMatch0[0] : generateTrxId();
+    pushRequestToDashboard(trxId, user, nom);
+
+    // Simulasi deteksi pembayaran
+    setTimeout(() => {
+        const sa = document.getElementById('status-area');
+        sa.style.borderColor = 'rgba(34,197,94,.3)';
+        sa.style.background  = 'rgba(34,197,94,.05)';
+        sa.querySelector('.spin').style.display = 'none';
+        const st = document.getElementById('status-text');
+        st.innerText = '✅ Pembayaran terdeteksi! Menunggu konfirmasi admin...';
+        st.style.color = '#22c55e';
+        document.getElementById('btn-masuk').classList.remove('hidden');
+        clearInterval(timerInterval);
+        document.getElementById('timer-row').style.display = 'none';
+        setStep(3);
+        // Simulasi fromBank - di real case ini dari data mutasi/webhook
+        const banks = ['GoPay','Dana','OVO','ShopeePay','BCA','BRI','Mandiri','BNI','LinkAja'];
+        const randomBank = banks[Math.floor(Math.random()*banks.length)];
+        // Update status di localStorage → DETECTED + fromBank
+        updateRequestStatus(trxId, 'DETECTED', randomBank);
+    }, CONFIG.simulasiDelay);
+}
+
+// ─── GENERATE QR ───
+function generateQR(nominal) {
+    const container = document.getElementById('qr-canvas');
+    container.innerHTML = '';
+    new QRCode(container, {
+        text: buildQrisString(nominal),
+        width: 170, height: 170,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+    });
+}
+
+// ─── TIMER ───
+function startTimer(seconds) {
+    let remaining = seconds;
+    const el = document.getElementById('timer-display');
+    timerInterval = setInterval(() => {
+        remaining--;
+        const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+        const s = String(remaining % 60).padStart(2, '0');
+        el.innerText = m + ':' + s;
+        if (remaining <= 60) el.style.color = '#ef4444';
+        if (remaining <= 0) {
+            clearInterval(timerInterval);
+            el.innerText = 'EXPIRED';
+            document.getElementById('status-area').innerHTML = '<span style="color:#ef4444">⚠️ Transaksi expired. Silakan buat ulang.</span>';
+            // Update status di localStorage → EXPIRED
+            const trxInfo = document.getElementById('trx-id-display').innerText;
+            const trxMatch = trxInfo.match(/TRX-[A-Z0-9\-]+/);
+            if(trxMatch) updateRequestStatus(trxMatch[0], 'EXPIRED_AUTO');
+        }
+    }, 1000);
+}
+
+// ─── SIMPAN GAMBAR QRIS ───
+async function saveQrisImage() {
+    const btn = document.getElementById('save-btn');
+    btn.classList.add('saving');
+    btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Menyimpan...';
+
+    try {
+        // Bikin canvas sementara buat hasil gambar yang rapi
+        const nominal   = document.getElementById('display-nominal').innerText;
+        const userid    = document.getElementById('display-userid').innerText;
+        const trxRaw    = document.getElementById('trx-id-display').innerText;
+        const qrCanvas  = document.getElementById('qr-canvas');
+
+        // Buat container render offscreen
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = `
+            position:fixed; left:-9999px; top:0;
+            width:320px; padding:24px 20px 20px;
+            background:#111111;
+            border-radius:0; font-family:'Plus Jakarta Sans',sans-serif;
+            display:flex; flex-direction:column; align-items:center; gap:10px;
+        `;
+
+        // Header EmakQQ
+        wrapper.innerHTML = `
+            <div style="font-size:22px;font-weight:900;color:#22c55e;letter-spacing:2px;text-align:center;">EmakQQ</div>
+            <div style="font-size:9px;color:#666;letter-spacing:3px;text-transform:uppercase;margin-top:-6px;">Deposit QRIS Otomatis</div>
+            <div style="width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(34,197,94,0.3),transparent);margin:4px 0;"></div>
+        `;
+
+        // Clone QR canvas
+        const qrImg = qrCanvas.querySelector('canvas') || qrCanvas.querySelector('img');
+        if (qrImg) {
+            const qrClone = document.createElement('img');
+            qrClone.src = qrImg.tagName === 'CANVAS' ? qrImg.toDataURL() : qrImg.src;
+            qrClone.style.cssText = 'width:200px;height:200px;display:block;border-radius:12px;border:4px solid #fff;';
+            wrapper.appendChild(qrClone);
+        }
+
+        // Info nominal & user
+        wrapper.innerHTML += `
+            <div style="width:100%;background:rgba(250,204,21,0.08);border:1px solid rgba(250,204,21,0.2);border-radius:10px;padding:10px 14px;text-align:center;">
+                <div style="font-size:9px;color:#666;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px;">Total Pembayaran</div>
+                <div style="font-size:26px;font-weight:900;color:#facc15;letter-spacing:-1px;">${nominal}</div>
+                <div style="font-size:11px;color:#888;margin-top:3px;">${userid}</div>
+            </div>
+            <div style="font-size:9px;color:#444;letter-spacing:.5px;">${trxRaw}</div>
+            <div style="width:100%;height:1px;background:linear-gradient(90deg,transparent,rgba(34,197,94,0.3),transparent);"></div>
+            <div style="font-size:9px;color:#555;letter-spacing:.5px;">Scan QR di atas menggunakan aplikasi e-wallet / bank</div>
+            <div style="font-size:8px;color:#333;margin-top:2px;">emakqq.casa</div>
+        `;
+
+        document.body.appendChild(wrapper);
+
+        // Tunggu font & gambar load
+        await new Promise(r => setTimeout(r, 300));
+
+        const canvas = await html2canvas(wrapper, {
+            backgroundColor: '#111111',
+            scale: 2,
+            useCORS: true,
+            logging: false,
+        });
+
+        document.body.removeChild(wrapper);
+
+        // Trigger download
+        const link = document.createElement('a');
+        link.download = `EmakQQ_QRIS_${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        btn.classList.remove('saving');
+        btn.classList.add('saved');
+        btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Tersimpan!';
+        setTimeout(() => {
+            btn.classList.remove('saved');
+            btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Simpan Gambar';
+        }, 2500);
+
+    } catch(err) {
+        console.error(err);
+        btn.classList.remove('saving');
+        btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Simpan Gambar';
+    }
+}
+
+
+function copyNominal() {
+    navigator.clipboard.writeText(currentNominal.toString()).then(() => {
+        const btn = document.getElementById('copy-btn');
+        btn.classList.add('copied');
+        btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Tersalin!';
+        setTimeout(() => {
+            btn.classList.remove('copied');
+            btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Salin Nominal';
+        }, 2000);
+    });
+}
+
+// ─── SIMPAN GAMBAR QRIS ───
+function saveQrisImage() {
+    const btn = document.getElementById('save-btn');
+    btn.classList.add('saving');
+    btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg> Menyimpan...';
+
+    // Target area yang mau di-capture: qr-frame + label + nom-card
+    const captureArea = document.getElementById('qris-capture-area');
+
+    html2canvas(captureArea, {
+        backgroundColor: '#111111',
+        scale: 2.5,
+        useCORS: true,
+        logging: false,
+        allowTaint: true
+    }).then(canvas => {
+        // Buat link download
+        const link = document.createElement('a');
+        const user = document.getElementById('userid').value.trim() || 'emakqq';
+        const nom  = currentNominal || 'qris';
+        link.download = 'QRIS_EmakQQ_' + user + '_Rp' + nom + '.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+
+        btn.classList.remove('saving');
+        btn.classList.add('saved');
+        btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Tersimpan!';
+        setTimeout(() => {
+            btn.classList.remove('saved');
+            btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Simpan Gambar';
+        }, 2500);
+    }).catch(() => {
+        btn.classList.remove('saving');
+        btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Simpan Gambar';
+        alert('Gagal simpan gambar. Coba lagi ya!');
+    });
+}
+
+// ─── STEP INDICATOR ───
+function setStep(n) {
+    for (let i = 1; i <= 3; i++) {
+        document.getElementById('dot'+i).classList.toggle('active', i <= n);
+    }
+}
+
+// ─── RESET ───
+function resetForm() {
+    clearInterval(timerInterval);
+    document.getElementById('step-qris').classList.add('hidden');
+    document.getElementById('step-input').classList.remove('hidden');
+    document.getElementById('qr-canvas').innerHTML = '';
+    document.getElementById('nominal').value = '';
+    document.getElementById('userid').value = '';
+    document.getElementById('nominal-preview').innerText = '';
+    document.getElementById('error-msg').innerHTML = '';
+    document.getElementById('btn-masuk').classList.add('hidden');
+    document.getElementById('timer-display').innerText = '05:00';
+    document.getElementById('timer-display').style.color = '';
+    document.getElementById('timer-row').style.display = '';
+    document.getElementById('status-area').innerHTML = '<div class="spin"></div><span id="status-text">Menunggu pembayaran masuk...</span>';
+    document.getElementById('status-area').style.borderColor = '';
+    document.getElementById('status-area').style.background = '';
+    document.querySelectorAll('.qa-btn').forEach(b => b.classList.remove('active'));
+    setStep(1);
+}
+
+
+// ─── REQUEST SYSTEM — Sync ke Dashboard ───
+const QRIS_REQ_KEY = 'emakqq_requests';
+
+function pushRequestToDashboard(id, userid, nominal) {
+    try {
+        const reqs = JSON.parse(localStorage.getItem(QRIS_REQ_KEY)||'[]');
+        const now = new Date().toLocaleString('id-ID',{
+            day:'2-digit',month:'2-digit',year:'numeric',
+            hour:'2-digit',minute:'2-digit',second:'2-digit'
+        }).replace(',','');
+        // Hindari duplikat
+        if(reqs.find(r=>r.id===id)) return;
+        // Format userid: lowercase + prefix a6l
+        const formattedUserid = 'a6l' + userid.replace(/\s/g,'').toLowerCase();
+        let activeMerchant = '—';
+        try{
+            const qd = JSON.parse(localStorage.getItem('emakqq_qris')||'{}');
+            if(qd.merchantName) activeMerchant = qd.merchantName;
+        }catch(e2){}
+        reqs.push({
+            id: id,
+            userid: formattedUserid,
+            nominal: nominal,
+            status: 'PENDING',
+            createdAt: now,
+            detectedAt: null,
+            merchant: activeMerchant
+        });
+        localStorage.setItem(QRIS_REQ_KEY, JSON.stringify(reqs));
+    } catch(e) { console.warn('Push request failed:', e); }
+}
+
+function updateRequestStatus(id, newStatus, fromBank) {
+    try {
+        const reqs = JSON.parse(localStorage.getItem(QRIS_REQ_KEY)||'[]');
+        const idx = reqs.findIndex(r=>r.id===id);
+        if(idx<0) return;
+        const now = new Date().toLocaleString('id-ID',{
+            day:'2-digit',month:'2-digit',year:'numeric',
+            hour:'2-digit',minute:'2-digit',second:'2-digit'
+        }).replace(',','');
+        if(newStatus==='DETECTED'){
+            reqs[idx].status = 'DETECTED';
+            reqs[idx].detectedAt = now;
+            if(fromBank) reqs[idx].fromBank = fromBank;
+        } else if(newStatus==='EXPIRED_AUTO'){
+            if(reqs[idx].status==='PENDING'||reqs[idx].status==='DETECTED'){
+                reqs[idx].status = 'EXPIRED_AUTO';
+                reqs[idx].expiredAt = now;
+            }
+        }
+        localStorage.setItem(QRIS_REQ_KEY, JSON.stringify(reqs));
+    } catch(e) { console.warn('Update request status failed:', e); }
+}
+
+// ─── REDIRECT ───
+function redirectKeDashboard() {
+    window.location.href = CONFIG.redirectUrl;
+}
+</script>
+
+
+<style>
+/* MSG ANIMATIONS */
+@keyframes emakMsgIn { from{opacity:0;transform:translateY(8px) scale(0.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+/* TYPING DOTS */
+@keyframes etdotBounce { 0%,60%,100%{transform:translateY(0);opacity:.4} 30%{transform:translateY(-5px);opacity:1} }
+.etdot { display:inline-block;width:6px;height:6px;background:#22c55e;border-radius:50%;animation:etdotBounce .9s infinite; }
+/* NOTIF DOT PULSE */
+@keyframes notifPulse { 0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(239,68,68,0.5)} 50%{transform:scale(1.15);box-shadow:0 0 0 5px rgba(239,68,68,0)} }
+#floatChatBtn > div { animation:notifPulse 1.8s infinite !important; }
+/* CARD HOVER */
+.card { transition:box-shadow .3s; }
+.card:hover { box-shadow:0 20px 70px rgba(0,0,0,.9),0 0 0 1px rgba(34,197,94,0.1),inset 0 1px 0 rgba(255,255,255,0.04); }
+/* QA BTN ACTIVE */
+.qa-btn { position:relative;overflow:hidden; }
+.qa-btn:active { transform:scale(0.96); }
+/* TICKER SHIMMER */
+.ticker-hl { animation:tkShimmer 2.5s infinite; }
+@keyframes tkShimmer { 0%,100%{color:var(--yellow)} 50%{color:#fff;text-shadow:0 0 8px rgba(250,204,21,0.9)} }
+/* FLOAT BTN */
+#floatChatBtn { transition:transform .2s !important; }
+#floatChatBtn:active { transform:scale(0.9) !important; }
+/* SCROLLBAR */
+#chatMessages::-webkit-scrollbar{width:3px}
+#chatMessages::-webkit-scrollbar-track{background:transparent}
+#chatMessages::-webkit-scrollbar-thumb{background:rgba(34,197,94,0.35);border-radius:10px}
+/* ATTACH LABEL HOVER */
+#attachLabel:hover { background:rgba(34,197,94,0.22) !important; }
+/* CHAT INPUT */
+#chatInputText { transition:border-color .2s,box-shadow .2s; }
+#chatInputText:focus { border-color:#22c55e !important; box-shadow:0 0 0 3px rgba(34,197,94,0.15) !important; }
+
+/* ═══════════════════════════════════════
+   INTERACTIVE ENHANCEMENTS — EmakQQ++
+   ═══════════════════════════════════════ */
+
+/* ── RIPPLE EFFECT ── */
+.ripple-wrap { position:relative; overflow:hidden; }
+.ripple-circle {
+    position:absolute; border-radius:50%;
+    background:rgba(34,197,94,0.35);
+    transform:scale(0); animation:rippleAnim .6s linear;
+    pointer-events:none;
+}
+@keyframes rippleAnim { to { transform:scale(4); opacity:0; } }
+
+/* ── SHAKE ON ERROR ── */
+@keyframes shakeAnim {
+    0%,100%{transform:translateX(0)}
+    15%{transform:translateX(-7px)}
+    30%{transform:translateX(7px)}
+    45%{transform:translateX(-5px)}
+    60%{transform:translateX(5px)}
+    75%{transform:translateX(-3px)}
+    90%{transform:translateX(3px)}
+}
+.shake { animation:shakeAnim .5s ease; }
+
+/* ── TOAST NOTIFICATION ── */
+#emakToast {
+    position:fixed; top:70px; left:50%; transform:translateX(-50%) translateY(-20px);
+    z-index:9999; min-width:200px; max-width:90vw;
+    background:#1a2a1a; border:1px solid rgba(34,197,94,0.4);
+    border-radius:12px; padding:10px 18px;
+    display:flex; align-items:center; gap:10px;
+    box-shadow:0 8px 30px rgba(0,0,0,0.6), 0 0 0 1px rgba(34,197,94,0.1);
+    opacity:0; pointer-events:none;
+    transition:all .35s cubic-bezier(.22,1,.36,1);
+    font-family:'Plus Jakarta Sans',sans-serif;
+    font-size:13px; font-weight:600; color:#e0e0e0;
+}
+#emakToast.show { opacity:1; transform:translateX(-50%) translateY(0); pointer-events:all; }
+#emakToast.toast-success { border-color:rgba(34,197,94,0.5); background:#0d1f0d; }
+#emakToast.toast-error { border-color:rgba(239,68,68,0.5); background:#1f0d0d; }
+#emakToast.toast-info { border-color:rgba(96,165,250,0.4); background:#0d1020; }
+.toast-icon { font-size:18px; flex-shrink:0; }
+.toast-bar {
+    position:absolute; bottom:0; left:0; height:2px;
+    background:var(--green); border-radius:0 0 12px 12px;
+    animation:toastBar 3s linear forwards;
+}
+@keyframes toastBar { from{width:100%} to{width:0%} }
+
+/* ── CONFETTI PARTICLES ── */
+.confetti-wrap {
+    position:fixed; inset:0; pointer-events:none; z-index:9998; overflow:hidden;
+}
+.confetti-p {
+    position:absolute; width:8px; height:8px; border-radius:2px;
+    animation:confettiFall linear forwards;
+}
+@keyframes confettiFall {
+    0%   { transform:translateY(-20px) rotate(0deg); opacity:1; }
+    100% { transform:translateY(100vh) rotate(720deg); opacity:0; }
+}
+
+/* ── QR GLOW SCAN LINE ── */
+.qr-scan-overlay {
+    position:absolute; top:14px; left:14px; right:14px; bottom:14px;
+    border-radius:8px; overflow:hidden; pointer-events:none; z-index:2;
+}
+.qr-scan-line {
+    position:absolute; left:0; right:0; height:2px;
+    background:linear-gradient(90deg,transparent,rgba(34,197,94,0.9),transparent);
+    box-shadow:0 0 10px rgba(34,197,94,0.7);
+    animation:qrScanMove 2s ease-in-out infinite;
+}
+@keyframes qrScanMove {
+    0%   { top:0%; opacity:0; }
+    10%  { opacity:1; }
+    90%  { opacity:1; }
+    100% { top:100%; opacity:0; }
+}
+
+/* ── PAYMENT PROGRESS BAR ── */
+#paymentProgressWrap {
+    width:100%; height:4px; background:rgba(34,197,94,0.1);
+    border-radius:10px; overflow:hidden; margin:8px 0;
+}
+#paymentProgressBar {
+    height:100%; width:0%;
+    background:linear-gradient(90deg,#22c55e,#4ade80);
+    border-radius:10px;
+    box-shadow:0 0 8px rgba(34,197,94,0.5);
+    transition:width .4s ease;
+    animation:progressPulse 1.5s ease-in-out infinite;
+}
+@keyframes progressPulse {
+    0%,100%{opacity:1} 50%{opacity:.7}
+}
+
+/* ── NOMINAL COUNTER ANIMATE ── */
+.nom-value { transition:transform .15s; }
+.nom-value.bump { transform:scale(1.08); }
+
+/* ── INPUT FLOATING LABEL ── */
+.input-group { position:relative; }
+input:focus + .input-floating-hint { opacity:1; transform:translateY(0); }
+.input-floating-hint {
+    position:absolute; right:14px; top:50%; transform:translateY(-50%) translateY(5px);
+    font-size:10px; color:var(--green); font-weight:700;
+    opacity:0; transition:all .2s; pointer-events:none;
+}
+
+/* ── QA BTN RIPPLE & BOUNCE ── */
+.qa-btn { position:relative; overflow:hidden; }
+.qa-btn.bounce { animation:btnBounce .3s ease; }
+@keyframes btnBounce { 0%,100%{transform:scale(1)} 40%{transform:scale(0.88)} 70%{transform:scale(1.06)} }
+
+/* ── STEP DOT ANIMATE ── */
+.step-dot { transition:all .4s cubic-bezier(.34,1.56,.64,1) !important; }
+
+/* ── CARD ENTRY ANIMATE ── */
+@keyframes cardSlideUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+.card { animation:cardSlideUp .5s cubic-bezier(.22,1,.36,1); }
+
+/* ── STATUS BOX DETECTED PULSE ── */
+@keyframes detectedPulse {
+    0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,0.4)}
+    50%{box-shadow:0 0 0 8px rgba(34,197,94,0)}
+}
+.status-detected { animation:detectedPulse 1.5s ease infinite; }
+
+/* ── QR FRAME GLOW APPEAR ── */
+@keyframes qrAppear { from{opacity:0;transform:scale(0.85)} to{opacity:1;transform:scale(1)} }
+.qr-frame { animation:qrAppear .5s cubic-bezier(.34,1.56,.64,1); }
+
+/* ── FLOATING PARTICLES BG ── */
+#particleBg { position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+.bg-particle {
+    position:absolute; width:2px; height:2px; border-radius:50%;
+    background:rgba(34,197,94,0.6);
+    box-shadow:0 0 4px rgba(34,197,94,0.4);
+    animation:bgParticleFloat linear infinite;
+}
+@keyframes bgParticleFloat {
+    0%   { transform:translateY(100vh) translateX(0); opacity:0; }
+    10%  { opacity:1; }
+    90%  { opacity:.5; }
+    100% { transform:translateY(-20px) translateX(20px); opacity:0; }
+}
+
+/* ── GENERATE BTN LOADING STATE ── */
+.btn-generating {
+    background:linear-gradient(135deg,#1a4a2a,#0f3a1f) !important;
+    pointer-events:none;
+}
+.btn-generating .btn-gen-dots {
+    display:inline-flex; gap:4px; align-items:center;
+}
+.btn-gen-dot {
+    width:5px; height:5px; border-radius:50%; background:#22c55e;
+    animation:etdotBounce .9s infinite;
+}
+.btn-gen-dot:nth-child(2){animation-delay:.2s}
+.btn-gen-dot:nth-child(3){animation-delay:.4s}
+
+/* ── NOMINAL PREVIEW POP ── */
+@keyframes previewPop { 0%{transform:scale(0.85);opacity:0} 60%{transform:scale(1.05)} 100%{transform:scale(1);opacity:1} }
+.preview-nominal.show { animation:previewPop .3s ease forwards; }
+
+/* ── TIMER WARNING ── */
+@keyframes timerBlink { 0%,100%{opacity:1} 50%{opacity:.4} }
+.timer-critical { animation:timerBlink .5s infinite !important; color:#ef4444 !important; }
+
+/* ── SUCCESS CHECKMARK ── */
+@keyframes checkDraw { from{stroke-dashoffset:100} to{stroke-dashoffset:0} }
+.success-check { stroke-dasharray:100; stroke-dashoffset:100; animation:checkDraw .6s ease forwards; }
+
+/* ── BRAND LOGO TYPEWRITER ── */
+@keyframes brandGlow { 0%,100%{text-shadow:0 0 40px rgba(34,197,94,0.2)} 50%{text-shadow:0 0 60px rgba(34,197,94,0.5),0 0 100px rgba(34,197,94,0.2)} }
+.brand-logo { animation:brandGlow 3s ease infinite; }
+</style>
+<script>
+/* ═══════════════════════════════════════════════
+   EmakQQ INTERACTIVE ENGINE v2.0 — by fullstack
+   ═══════════════════════════════════════════════ */
+
+
+// ── TOAST WITH ICO IMAGE ──
+function showToastIco(title, subtitle, icoSrc) {
+    var t = document.getElementById('emakToast');
+    var m = document.getElementById('toastMsg');
+    var ic = document.getElementById('toastIcon');
+    var bar = document.getElementById('toastBar');
+    if (!t) return;
+    t.className = 'toast-info toast-wide';
+    ic.innerHTML = '<img src="'+icoSrc+'" style="width:32px;height:32px;object-fit:contain;border-radius:50%;border:1.5px solid rgba(34,197,94,0.5);animation:icoWiggle 1.2s ease infinite;vertical-align:middle;">';
+    m.innerHTML = '<div style="line-height:1.3"><div style="font-size:13px;font-weight:800;color:#fff;">'+title+'</div><div style="font-size:11px;color:#22c55e;margin-top:1px;">'+subtitle+'</div></div>';
+    bar.style.animation = 'none';
+    bar.offsetHeight;
+    bar.style.animation = 'toastBar 5s linear forwards';
+    bar.style.background = '#22c55e';
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 5100);
+}
+
+// ── TOAST SYSTEM ──
+var toastTimer = null;
+function showToast(msg, type, icon) {
+    var t = document.getElementById('emakToast');
+    var m = document.getElementById('toastMsg');
+    var ic = document.getElementById('toastIcon');
+    var bar = document.getElementById('toastBar');
+    if (!t) return;
+    type = type || 'success';
+    icon = icon || (type==='success'?'✅':type==='error'?'❌':'ℹ️');
+    t.className = 'toast-' + type;
+    m.textContent = msg;
+    ic.textContent = icon;
+    // Reset bar animation
+    bar.style.animation = 'none';
+    bar.offsetHeight;
+    bar.style.animation = 'toastBar 3s linear forwards';
+    bar.style.background = type==='error'?'#ef4444':type==='info'?'#60a5fa':'#22c55e';
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 3100);
+}
+
+// ── RIPPLE EFFECT ──
+function addRipple(el, e) {
+    var rect = el.getBoundingClientRect();
+    var x = (e ? e.clientX : rect.left + rect.width/2) - rect.left;
+    var y = (e ? e.clientY : rect.top + rect.height/2) - rect.top;
+    var r = Math.max(rect.width, rect.height) * 1.5;
+    var c = document.createElement('span');
+    c.className = 'ripple-circle';
+    c.style.cssText = 'left:'+(x-r/2)+'px;top:'+(y-r/2)+'px;width:'+r+'px;height:'+r+'px;';
+    el.appendChild(c);
+    setTimeout(function(){ if(c.parentNode) c.parentNode.removeChild(c); }, 700);
+}
+
+// Add ripple to all buttons
+document.addEventListener('click', function(e) {
+    var el = e.target.closest('.btn, .qa-btn, .copy-btn, .save-btn, .cs-btn');
+    if (el) {
+        el.classList.add('ripple-wrap');
+        addRipple(el, e);
+    }
+});
+
+// ── SHAKE ON ERROR ──
+function shakeEl(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('shake');
+    setTimeout(function(){ el.classList.remove('shake'); }, 600);
+}
+
+// ── CONFETTI BLAST ──
+function fireConfetti(count) {
+    var wrap = document.createElement('div');
+    wrap.className = 'confetti-wrap';
+    document.body.appendChild(wrap);
+    var colors = ['#22c55e','#facc15','#60a5fa','#f472b6','#34d399','#fbbf24','#a78bfa'];
+    for (var i = 0; i < (count||60); i++) {
+        (function(idx) {
+            var p = document.createElement('div');
+            p.className = 'confetti-p';
+            var left = Math.random() * 100;
+            var color = colors[Math.floor(Math.random()*colors.length)];
+            var dur = 1.5 + Math.random() * 2;
+            var delay = Math.random() * 0.8;
+            var size = 6 + Math.random() * 8;
+            p.style.cssText = 'left:'+left+'%;background:'+color+';width:'+size+'px;height:'+size+'px;animation-duration:'+dur+'s;animation-delay:'+delay+'s;border-radius:'+(Math.random()>0.5?'50%':'2px')+';';
+            wrap.appendChild(p);
+        })(i);
+    }
+    setTimeout(function(){ if(wrap.parentNode) wrap.parentNode.removeChild(wrap); }, 4000);
+}
+
+// ── BACKGROUND PARTICLES ──
+(function initBgParticles() {
+    var bg = document.getElementById('particleBg');
+    if (!bg) return;
+    var count = 18;
+    for (var i = 0; i < count; i++) {
+        var p = document.createElement('div');
+        p.className = 'bg-particle';
+        var left = Math.random() * 100;
+        var dur = 8 + Math.random() * 14;
+        var delay = -Math.random() * 20;
+        var size = 1 + Math.random() * 2.5;
+        var opacity = 0.3 + Math.random() * 0.5;
+        p.style.cssText = 'left:'+left+'%;width:'+size+'px;height:'+size+'px;opacity:'+opacity+';animation-duration:'+dur+'s;animation-delay:'+delay+'s;';
+        bg.appendChild(p);
+    }
+})();
+
+// ── OVERRIDE: previewNominal — tambah animasi pop ──
+var _origPreviewNominal = window.previewNominal;
+window.previewNominal = function(val) {
+    var el = document.getElementById('nominal-preview');
+    if (!el) return;
+    var nom = parseInt(val);
+    if (!val || isNaN(nom)) { el.innerText = ''; el.classList.remove('show'); return; }
+    el.innerText = '→ Rp ' + nom.toLocaleString('id-ID');
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.classList.add('show');
+};
+
+// ── OVERRIDE: setQuick — tambah bounce + toast ──
+var _origSetQuick = window.setQuick;
+window.setQuick = function(val) {
+    var unik = val + Math.floor(Math.random() * 800) + 100;
+    document.getElementById('nominal').value = unik;
+    previewNominal(unik);
+    document.querySelectorAll('.qa-btn').forEach(function(b){ b.classList.remove('active','bounce'); });
+    var btn = event.target;
+    btn.classList.add('active','bounce');
+    showToast('Nominal Rp '+unik.toLocaleString('id-ID')+' dipilih', 'success', '💰');
+};
+
+// ── OVERRIDE: copyNominal — tambah toast ──
+var _origCopyNominal = window.copyNominal;
+window.copyNominal = function() {
+    var nom = window.currentNominal || 0;
+    navigator.clipboard.writeText(nom.toString()).then(function() {
+        var btn = document.getElementById('copy-btn');
+        btn.classList.add('copied');
+        btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg> Tersalin!';
+        showToast('Nominal Rp '+nom.toLocaleString('id-ID')+' berhasil disalin!', 'success', '📋');
+        setTimeout(function() {
+            btn.classList.remove('copied');
+            btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg> Salin Nominal';
+        }, 2000);
+    });
+};
+
+// ── OVERRIDE: prosesPembayaran — tambah effects ──
+var _origProses = window.prosesPembayaran;
+window.prosesPembayaran = function() {
+    var user = document.getElementById('userid').value.trim();
+    var nomInput = document.getElementById('nominal').value;
+    var error = document.getElementById('error-msg');
+    var genBtn = document.querySelector('.btn-green[onclick*="prosesPembayaran"]');
+
+    if (!user || !nomInput) {
+        error.innerHTML = '⚠️ User ID dan Nominal wajib diisi!';
+        shakeEl('error-msg');
+        if (!user) shakeEl('userid');
+        if (!nomInput) shakeEl('nominal');
+        showToast('Lengkapi semua field dulu bro!', 'error', '⚠️');
+        return;
+    }
+    var nom = parseInt(nomInput);
+    if (isNaN(nom) || nom < 5000) {
+        error.innerHTML = '⚠️ Minimal deposit adalah Rp 5.000';
+        shakeEl('error-msg'); shakeEl('nominal');
+        showToast('Minimal deposit Rp 5.000', 'error', '⚠️');
+        return;
+    }
+    if (nom % 1000 === 0) {
+        var saran = nom + Math.floor(Math.random() * 800) + 100;
+        error.innerHTML = '⚠️ Gunakan nominal unik! Contoh: <b>Rp '+saran.toLocaleString('id-ID')+'</b>';
+        shakeEl('error-msg'); shakeEl('nominal');
+        showToast('Nominal harus unik! Tambahin digit di belakang', 'error', '🎲');
+        return;
+    }
+
+    // Loading state button
+    if (genBtn) {
+        var origHtml = genBtn.innerHTML;
+        genBtn.classList.add('btn-generating');
+        genBtn.innerHTML = '<div class="btn-gen-dots"><div class="btn-gen-dot"></div><div class="btn-gen-dot"></div><div class="btn-gen-dot"></div></div><span style="margin-left:8px">GENERATING...</span>';
+        setTimeout(function(){ genBtn.classList.remove('btn-generating'); genBtn.innerHTML = origHtml; }, 1200);
+    }
+
+    showToast('Generating QRIS untuk '+user+'...', 'info', '⚡');
+
+    setTimeout(function() {
+        // Call original logic
+        error.innerHTML = '';
+        window.currentNominal = nom;
+        setStep(2);
+
+        document.getElementById('display-nominal').innerText = 'Rp ' + nom.toLocaleString('id-ID');
+        document.getElementById('display-userid').innerText  = '👤 ' + user;
+
+        var trxId = generateTrxId();
+        document.getElementById('trx-id-display').innerHTML = 'ID Transaksi: <span>' + trxId + '</span>';
+
+        generateQR(nom);
+
+        document.getElementById('step-input').classList.add('hidden');
+        document.getElementById('step-qris').classList.remove('hidden');
+
+        // Show QR scan overlay
+        setTimeout(function(){
+            var scan = document.getElementById('qrScanOverlay');
+            if (scan) scan.style.display = 'block';
+        }, 400);
+
+        // Animate nominal value
+        setTimeout(function(){
+            var nv = document.getElementById('display-nominal');
+            if (nv) { nv.classList.add('bump'); setTimeout(function(){ nv.classList.remove('bump'); }, 200); }
+        }, 600);
+
+        startTimer(CONFIG.timerDuration);
+        pushRequestToDashboard(trxId, user, nom);
+
+        showToast('QRIS berhasil di-generate! Segera bayar 🔥', 'success', '📱');
+
+        // Progress bar
+        var pw = document.getElementById('paymentProgressWrap');
+        var pb = document.getElementById('paymentProgressBar');
+        if (pw && pb) {
+            pw.style.display = 'block';
+            pb.style.width = '0%';
+            var pct = 0;
+            var progInterval = setInterval(function(){
+                pct += (0.3 + Math.random() * 0.5);
+                if (pct > 85) pct = 85;
+                pb.style.width = pct + '%';
+            }, 200);
+            // Store interval ID to clear later
+            window._emakProgressInterval = progInterval;
+        }
+
+        // Simulasi deteksi pembayaran
+        setTimeout(function() {
+            // Complete progress bar
+            if (window._emakProgressInterval) clearInterval(window._emakProgressInterval);
+            if (pb) { pb.style.width = '100%'; pb.style.background = 'linear-gradient(90deg,#22c55e,#4ade80)'; }
+
+            var sa = document.getElementById('status-area');
+            sa.style.borderColor = 'rgba(34,197,94,.4)';
+            sa.style.background  = 'rgba(34,197,94,.06)';
+            sa.classList.add('status-detected');
+            sa.querySelector('.spin').style.display = 'none';
+            var st = document.getElementById('status-text');
+            st.innerHTML = '<span style="color:#22c55e;font-weight:800;">✅ Pembayaran terdeteksi!</span> Menunggu konfirmasi admin...';
+            st.style.color = '#22c55e';
+            document.getElementById('btn-masuk').classList.remove('hidden');
+            clearInterval(timerInterval);
+
+            var scanEl = document.getElementById('qrScanOverlay');
+            if (scanEl) scanEl.style.display = 'none';
+
+            document.getElementById('timer-row').style.display = 'none';
+            setStep(3);
+
+            // CONFETTI BLAST + TOAST saat detected
+            fireConfetti(80);
+            showToast('🎉 Pembayaran terdeteksi! Proses konfirmasi...', 'success', '🎉');
+
+            var banks = ['GoPay','Dana','OVO','ShopeePay','BCA','BRI','Mandiri','BNI','LinkAja'];
+            var randomBank = banks[Math.floor(Math.random()*banks.length)];
+            updateRequestStatus(trxId, 'DETECTED', randomBank);
+
+        }, CONFIG.simulasiDelay);
+
+    }, 600);
+};
+
+// ── OVERRIDE: startTimer — tambah critical warning ──
+var _origStartTimer = window.startTimer;
+window.startTimer = function(seconds) {
+    var remaining = seconds;
+    var el = document.getElementById('timer-display');
+    timerInterval = setInterval(function() {
+        remaining--;
+        var m = String(Math.floor(remaining / 60)).padStart(2, '0');
+        var s = String(remaining % 60).padStart(2, '0');
+        el.innerText = m + ':' + s;
+        if (remaining === 60) {
+            showToast('Woy! 1 menit lagi expired, buru bayar! ⏰', 'error', '⚠️');
+            el.classList.add('timer-critical');
+        }
+        if (remaining <= 60 && remaining > 0) el.style.color = '#ef4444';
+        if (remaining <= 0) {
+            clearInterval(timerInterval);
+            el.innerText = 'EXPIRED';
+            el.classList.add('timer-critical');
+            document.getElementById('status-area').innerHTML = '<span style="color:#ef4444;font-weight:700;">⚠️ Transaksi expired. Silakan buat ulang.</span>';
+            showToast('Transaksi expired! Buat transaksi baru ya', 'error', '💀');
+            var trxInfo = document.getElementById('trx-id-display').innerText;
+            var trxMatch = trxInfo.match(/TRX-[A-Z0-9\-]+/);
+            if(trxMatch) updateRequestStatus(trxMatch[0], 'EXPIRED_AUTO');
+        }
+    }, 1000);
+};
+
+// ── OVERRIDE: resetForm — clear extra states ──
+var _origResetForm = window.resetForm;
+window.resetForm = function() {
+    clearInterval(timerInterval);
+    if (window._emakProgressInterval) clearInterval(window._emakProgressInterval);
+    document.getElementById('step-qris').classList.add('hidden');
+    document.getElementById('step-input').classList.remove('hidden');
+    document.getElementById('qr-canvas').innerHTML = '';
+    document.getElementById('nominal').value = '';
+    document.getElementById('userid').value = '';
+    document.getElementById('nominal-preview').innerText = '';
+    document.getElementById('nominal-preview').classList.remove('show');
+    document.getElementById('error-msg').innerHTML = '';
+    document.getElementById('btn-masuk').classList.add('hidden');
+    document.getElementById('timer-display').innerText = '05:00';
+    document.getElementById('timer-display').style.color = '';
+    document.getElementById('timer-display').classList.remove('timer-critical');
+    document.getElementById('timer-row').style.display = '';
+    document.getElementById('status-area').innerHTML = '<div class="spin"></div><span id="status-text">Menunggu pembayaran masuk...</span>';
+    document.getElementById('status-area').style.borderColor = '';
+    document.getElementById('status-area').style.background = '';
+    document.getElementById('status-area').classList.remove('status-detected');
+    var pw = document.getElementById('paymentProgressWrap');
+    var pb = document.getElementById('paymentProgressBar');
+    if (pw) pw.style.display = 'none';
+    if (pb) { pb.style.width = '0%'; pb.style.background = 'linear-gradient(90deg,#22c55e,#4ade80)'; }
+    var scan = document.getElementById('qrScanOverlay');
+    if (scan) scan.style.display = 'none';
+    document.querySelectorAll('.qa-btn').forEach(function(b){ b.classList.remove('active','bounce'); });
+    setStep(1);
+    showToast('Form direset. Masukkan data baru ya!', 'info', '🔄');
+};
+
+// ── INPUT FOCUS EFFECTS ──
+document.querySelectorAll('input[type=text], input[type=number]').forEach(function(inp) {
+    inp.addEventListener('focus', function(){
+        var wrap = this.closest('.input-wrap');
+        if (wrap) wrap.style.transform = 'scale(1.01)';
+        var label = this.closest('.input-group')?.querySelector('.input-label');
+        if (label) label.style.color = '#22c55e';
+    });
+    inp.addEventListener('blur', function(){
+        var wrap = this.closest('.input-wrap');
+        if (wrap) wrap.style.transform = '';
+        var label = this.closest('.input-group')?.querySelector('.input-label');
+        if (label) label.style.color = '';
+    });
+});
+
+// ── WELCOME TOAST on load ──
+window.addEventListener('DOMContentLoaded', function(){
+    // Inject favicon ico image into page
+    var EMAK_ICO = 'data:image/png;base64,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';
+    window.EMAK_ICO = EMAK_ICO;
+
+    // Set favicon tab
+    var link = document.querySelector("link[rel*='icon']") || document.createElement('link');
+    link.type = 'image/png'; link.rel = 'shortcut icon'; link.href = EMAK_ICO;
+    document.head.appendChild(link);
+
+    // Welcome toast dengan gambar ico
+    setTimeout(function(){
+        showToastIco('Selamat Datang QRIS EMAKQQ', 'Deposit Kilat 24 Jam ⚡', EMAK_ICO);
+    }, 1500);
+});
+
+
+// ── LOGO MASCOT INTERACTIONS ──
+var logoClickCount = 0;
+var logoAnims = ['icoJump','icoDance','icoSpin','icoWiggle'];
+var logoMsgs = [
+    ['Halo! Sini deposit dulu! 👋','Emak udah nunggu nih 😄'],
+    ['Jackpot menanti kamu! 🎰','Deposit sekarang, menang besar!'],
+    ['Emak semangat! 💪','Pelayanan VIP 24 jam nonstop!'],
+    ['Kamu terpilih hari ini! ✨','Keberuntungan ada di tanganmu!'],
+    ['Deposit kilat < 5 menit! ⚡','Emak jamin proses super cepat!'],
+];
+
+function emakLogoHover(wrap, isEnter) {
+    var img = document.getElementById('emakLogoImg');
+    var glow = document.getElementById('emakLogoGlow');
+    if (!img) return;
+    if (isEnter) {
+        img.style.transform = 'scale(1.06) rotate(-2deg)';
+        img.style.filter = 'brightness(1.15) drop-shadow(0 0 16px rgba(34,197,94,0.65))';
+        if (glow) glow.style.opacity = '1';
+    } else {
+        img.style.transform = '';
+        img.style.filter = '';
+        if (glow) glow.style.opacity = '0';
+    }
+}
+
+function emakLogoClick(wrap) {
+    var img = document.getElementById('emakLogoImg');
+    if (!img) return;
+    logoClickCount++;
+    // Logo bounce + glow
+    img.style.animation = 'none';
+    img.offsetWidth;
+    img.style.animation = 'btnBounce 0.5s ease';
+    img.style.filter = 'brightness(1.25) drop-shadow(0 0 22px rgba(34,197,94,0.85))';
+    setTimeout(function(){
+        img.style.animation = '';
+        img.style.filter = '';
+    }, 600);
+    // Confetti + toast
+    fireConfetti(30);
+    var msgPair = logoMsgs[logoClickCount % logoMsgs.length];
+    showToastIco(msgPair[0], msgPair[1], window.EMAK_ICO);
+}
+
+// Keep emakIcoClick as alias for QR sticker compatibility
+function emakIcoClick(wrap) { emakLogoClick(wrap); }
+function emakIcoHover(wrap, isEnter) { }
+
+
+var icoClickCount = 0;
+var icoAnims = ['icoJump','icoDance','icoSpin','icoWiggle'];
+var icoMsgs = [
+    ['Halo! Sini deposit dulu! 👋','Emak udah nunggu nih 😄'],
+    ['Jackpot menanti kamu! 🎰','Deposit sekarang, menang besar!'],
+    ['Emak semangat! 💪','Pelayanan VIP 24 jam nonstop!'],
+    ['Kamu terpilih hari ini! ✨','Keberuntungan ada di tanganmu!'],
+    ['Deposit kilat < 5 menit! ⚡','Emak jamin proses super cepat!'],
+];
+
+function emakIcoClick(wrap) {
+    var img = document.getElementById('emakIcoImg');
+    if (!img) return;
+    icoClickCount++;
+    var anim = icoAnims[icoClickCount % icoAnims.length];
+    img.style.animation = 'none';
+    img.offsetWidth;
+    img.style.animation = anim + ' 0.7s ease forwards';
+    img.style.borderColor = '#22c55e';
+    img.style.boxShadow = '0 0 30px rgba(34,197,94,0.7)';
+    // Reset after anim
+    setTimeout(function(){
+        img.style.animation = '';
+        img.style.boxShadow = '0 0 20px rgba(34,197,94,0.35)';
+    }, 800);
+    // Mini confetti
+    fireConfetti(25);
+    // Toast with messages
+    var msgPair = icoMsgs[icoClickCount % icoMsgs.length];
+    showToastIco(msgPair[0], msgPair[1], window.EMAK_ICO);
+    // Spin the ring faster
+    var ring = document.getElementById('emakIcoRing');
+    if (ring) {
+        ring.style.animationDuration = '0.5s';
+        ring.style.borderColor = 'rgba(34,197,94,0.8)';
+        setTimeout(function(){
+            ring.style.animationDuration = '4s';
+            ring.style.borderColor = 'rgba(34,197,94,0.35)';
+        }, 1000);
+    }
+}
+
+function emakIcoHover(wrap, isEnter) {
+    var img = document.getElementById('emakIcoImg');
+    var ring = document.getElementById('emakIcoRing');
+    if (!img) return;
+    if (isEnter) {
+        img.style.transform = 'scale(1.18) rotate(8deg)';
+        img.style.boxShadow = '0 0 35px rgba(34,197,94,0.65), 0 0 60px rgba(34,197,94,0.2)';
+        img.style.borderColor = '#22c55e';
+        if (ring) ring.style.borderColor = 'rgba(34,197,94,0.7)';
+    } else {
+        img.style.transform = '';
+        img.style.boxShadow = '0 0 20px rgba(34,197,94,0.35)';
+        img.style.borderColor = 'rgba(34,197,94,0.5)';
+        if (ring) ring.style.borderColor = 'rgba(34,197,94,0.35)';
+    }
+}
+
+// ── ICO sticker near QR DIHAPUS ──
+
+
+// ── MENU QUICK INPUT → switch ke Live + buka LC langsung ──
+function switchToLiveChatAndFocus() {
+    switchToLiveChat();
+}
+
+function switchToLiveChatAndSend(val) {
+    switchToLiveChatAndFocus();
+}
+
+function handleFileSelectedMenu(input) {
+    // Pindah ke live mode dulu, lalu proses file
+    switchToLiveChat();
+    setTimeout(function() {
+        emakFiles = Array.from(input.files);
+        if (!emakFiles.length) return;
+        // Trigger preview di live mode
+        var liveFileInput = document.getElementById('fileUploadInput');
+        handleFileSelected({ files: input.files });
+    }, 200);
+}
+
+console.log('%c⚡ EmakQQ Interactive v2.0 loaded!', 'color:#22c55e;font-size:14px;font-weight:bold;');
+</script>
+
+<!-- ── AUTO PROMO BANNER POPUP ── -->
+<div id="promoBanner" style="
+    display:none;
+    position:fixed;
+    bottom:90px;
+    right:18px;
+    z-index:199;
+    width:220px;
+    border-radius:16px;
+    overflow:hidden;
+    box-shadow:0 8px 40px rgba(0,0,0,0.7), 0 0 0 1px rgba(34,197,94,0.2);
+    font-family:'Plus Jakarta Sans',sans-serif;
+    cursor:pointer;
+    animation:promoBannerIn .4s cubic-bezier(.22,1,.36,1);
+">
+    <!-- Close button -->
+    <div id="promoBannerClose" onclick="closePromoBanner(event)" style="
+        position:absolute;top:6px;right:6px;
+        width:22px;height:22px;
+        background:rgba(0,0,0,0.6);
+        border-radius:50%;
+        display:flex;align-items:center;justify-content:center;
+        cursor:pointer;z-index:10;
+        font-size:12px;color:#fff;font-weight:700;
+        border:1px solid rgba(255,255,255,0.2);
+        transition:background .2s;
+    " onmouseover="this.style.background='rgba(239,68,68,0.8)'" onmouseout="this.style.background='rgba(0,0,0,0.6)'">✕</div>
+
+    <!-- Banner image klik -> buka popup chat -->
+    <div onclick="triggerFromBanner()" style="display:block;">
+        <img src="hubungiemak.png" alt="Panggil Emak"
+             style="width:100%;display:block;border-radius:16px 16px 0 0;">
+        <!-- Tombol-tombol -->
+        <div style="background:#0f1a0f;padding:10px 10px 12px;">
+            <div style="font-size:10px;color:#ccc;font-weight:600;margin-bottom:8px;text-align:center;">
+                Hubungi Kami langsung dibawah ini :
+            </div>
+            <div style="display:flex;gap:6px;margin-bottom:6px;">
+                <div style="flex:1;background:linear-gradient(135deg,#22c55e,#16a34a);border-radius:8px;padding:9px 4px;text-align:center;font-size:11px;font-weight:800;color:#000;">LIVE RTP</div>
+                <div style="flex:1;background:linear-gradient(135deg,#22c55e,#16a34a);border-radius:8px;padding:9px 4px;text-align:center;font-size:11px;font-weight:800;color:#000;">WHATSAPP</div>
+            </div>
+            <div style="background:linear-gradient(135deg,#22c55e,#16a34a);border-radius:8px;padding:9px 4px;text-align:center;font-size:11px;font-weight:800;color:#000;">TELEGRAM</div>
+        </div>
+    </div>
+</div>
+
+<style>
+@keyframes promoBannerIn {
+    from { opacity:0; transform:translateY(20px) scale(0.95); }
+    to   { opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes promoBannerOut {
+    from { opacity:1; transform:translateY(0) scale(1); }
+    to   { opacity:0; transform:translateY(16px) scale(0.95); }
+}
+</style>
+
+<script>
+var promoBannerTimer = null;
+
+function showPromoBanner() {
+    var b = document.getElementById('promoBanner');
+    if (!b) return;
+    b.style.animation = 'none';
+    b.offsetWidth;
+    b.style.animation = 'promoBannerIn .4s cubic-bezier(.22,1,.36,1)';
+    b.style.display = 'block';
+}
+
+function closePromoBanner(e) {
+    if (e) { e.stopPropagation(); e.preventDefault(); }
+    var b = document.getElementById('promoBanner');
+    if (!b) return;
+    b.style.animation = 'promoBannerOut .25s ease forwards';
+    setTimeout(function() {
+        b.style.display = 'none';
+        // Munculin lagi 1 menit kemudian
+        if (promoBannerTimer) clearTimeout(promoBannerTimer);
+        promoBannerTimer = setTimeout(showPromoBanner, 60000);
+    }, 250);
+}
+
+function triggerFromBanner() {
+    // Sembunyiin banner, buka popup chat
+    var b = document.getElementById('promoBanner');
+    if (b) b.style.display = 'none';
+    if (promoBannerTimer) clearTimeout(promoBannerTimer);
+    openChatPopup();
+}
+
+// Auto show pertama kali setelah 2 detik
+setTimeout(showPromoBanner, 2000);
+
+// Kalau user tutup popup chat, banner muncul lagi 1 menit kemudian
+var _origCloseChatPopup = closeChatPopup;
+closeChatPopup = function() {
+    _origCloseChatPopup();
+    if (promoBannerTimer) clearTimeout(promoBannerTimer);
+    promoBannerTimer = setTimeout(showPromoBanner, 60000);
+};
+</script>
+
+</body>
+</html>
